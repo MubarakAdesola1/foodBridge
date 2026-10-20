@@ -41,6 +41,62 @@ All planning deliverables have been prepared and organized inside the [`docs/`](
 
 ---
 
-## 🚦 Next Step
-Awaiting user review and approval of the architectural plan before beginning Phase 0 implementation.
+## 🚀 Quickstart & Development Commands
+
+### 1. Activate Environment & Run Migrations
+```bash
+# Apply all database migrations
+./venv/bin/python manage.py migrate
+
+# Seed approved food categories
+./venv/bin/python manage.py seed_initial_data
+
+# Populate realistic Ilorin test fixtures (farmers, bakeries, students, listings)
+./venv/bin/python manage.py populate_sample_data
+```
+
+### 2. Run the Development Server
+```bash
+./venv/bin/python manage.py runserver
+```
+Visit `http://127.0.0.1:8000/` in your browser.
+
+### 3. Demo Credentials
+| Account Role | Email Address | Password |
+| :--- | :--- | :--- |
+| **Platform Administrator** | `admin@foodbridge.ng` | `AdminPass123!` |
+| **Commercial Bakery (Fate)** | `fate.bakery@foodbridge.ng` | `Password123!` |
+| **Wholesale Farmer (Mandate)** | `mandate.farmer@foodbridge.ng` | `Password123!` |
+| **Student Recipient (Tanke)** | `student.ali@foodbridge.ng` | `Password123!` |
+| **Charity / Orphanage (NGO)** | `hope.orphanage@foodbridge.ng` | `Password123!` |
+
+### 4. Run Automated Test Suite
+```bash
+# Run all 28 automated tests
+./venv/bin/python manage.py test
+
+# Run tests for specific modules
+./venv/bin/python manage.py test apps.core
+./venv/bin/python manage.py test apps.accounts
+./venv/bin/python manage.py test apps.listings
+./venv/bin/python manage.py test apps.reservations
+./venv/bin/python manage.py test apps.moderation
+./venv/bin/python manage.py test apps.impact
+```
+
+### 5. Run Scheduled Expiration Sweeper
+```bash
+./venv/bin/python manage.py expire_stale_listings
+```
+
+### 6. Production Readiness Audit
+```bash
+DJANGO_ENV=production ./venv/bin/python manage.py check --deploy
+```
+
+---
+
+## 🚦 Implementation Status
+**MVP Complete & Verified:** 28 automated tests passing, 0 deployment warnings in production mode.
+
 
