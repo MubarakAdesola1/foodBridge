@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Withdraw Listing — {{ listing.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow-sm rounded-4 p-4 text-center bg-white">
+                <i class="bi bi-exclamation-triangle-fill text-danger display-4 mb-3"></i>
+                <h4 class="fw-bold mb-2">Withdraw Listing?</h4>
+                <p class="text-secondary mb-4">
+                    Are you sure you want to withdraw <strong>"{{ listing.title }}"</strong>? 
+                    This will immediately remove it from public search and discovery across Ilorin.
+                </p>
+
+                <form method="post" action="{% url 'listings:withdraw' listing.id %}">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'listings:detail' listing.id %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4">Yes, Withdraw Listing</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

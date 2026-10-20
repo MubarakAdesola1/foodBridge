@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Community Impact Ledger — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center max-w-2xl mx-auto mb-5">
+        <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-2">Transparency & Social Good</span>
+        <h1 class="display-6 fw-bold">FoodBridge Impact Ledger</h1>
+        <p class="text-muted">
+            Track real-time surplus redistribution, food waste diverted from spoilage, and direct community financial savings across Ilorin.
+        </p>
+    </div>
+
+    <!-- Big Impact Stats Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
+                <i class="bi bi-box-seam text-secondary display-5 mb-2"></i>
+                <div class="h2 fw-bold text-dark mb-1">{{ total_listed|floatformat:1|intcomma }}</div>
+                <div class="fw-semibold text-secondary small">Total Food Listed (Kg/Portions)</div>
+                <div class="text-muted small mt-1">Surplus surfaced by community</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
+                <i class="bi bi-ticket-detailed text-warning display-5 mb-2"></i>
+                <div class="h2 fw-bold text-warning mb-1">{{ total_reserved|floatformat:1|intcomma }}</div>
+                <div class="fw-semibold text-secondary small">Total Food Reserved (Kg/Portions)</div>
+                <div class="text-muted small mt-1">Pending and claimed surplus</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100 border-success border-2">
+                <i class="bi bi-check-circle-fill text-success display-5 mb-2"></i>
+                <div class="h2 fw-bold text-success mb-1">{{ total_collected|floatformat:1|intcomma }}</div>
+                <div class="fw-semibold text-success small">Verified Rescued (Kg/Portions)</div>
+                <div class="text-muted small mt-1">Physical handshakes completed</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
+                <i class="bi bi-cash-coin text-primary display-5 mb-2"></i>
+                <div class="h2 fw-bold text-primary mb-1">₦{{ total_naira_saved|intcomma }}</div>
+                <div class="fw-semibold text-secondary small">Direct Financial Savings (₦)</div>
+                <div class="text-muted small mt-1">Discounted savings to recipients</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Impact Conversion Equivalence Banner -->
+    <div class="card bg-success text-white border-0 shadow-sm rounded-4 p-4 mb-5" style="background: linear-gradient(135deg, #137547 0%, #064e2b 100%);">
+        <div class="row align-items-center text-center text-md-start">
+            <div class="col-md-8 mb-3 mb-md-0">
+                <h4 class="fw-bold mb-1"><i class="bi bi-heart-pulse-fill text-warning me-2"></i> Nutrition & Food Security Equivalent</h4>
+                <p class="mb-0 text-white-50">
+                    By rescuing <strong>{{ total_collected|floatformat:1 }} kg / portions</strong> from potential spoilage, the FoodBridge Ilorin community has provided the nutritional equivalent of approximately <strong>{{ total_meals|intcomma }} meals</strong> across {{ total_handshakes }} verified transactions.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'listings:create' %}" class="btn btn-warning btn-lg fw-bold px-4 text-dark shadow-sm">
+                    Contribute Surplus Food
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category & Neighborhood Distribution Tables -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-success me-2"></i> Impact by Food Category</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th>Total Listings</th>
+                                <th>Verified Rescued (Kg/Units)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categories_impact %}
+                                <tr>
+                                    <td><strong>{{ cat.name }}</strong></td>
+                                    <td>{{ cat.listings_count }}</td>
+                                    <td><span class="badge bg-success-subtle text-success">{{ cat.rescued_qty|default:0|floatformat:1 }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-muted text-center py-3">No categories recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt text-danger me-2"></i> Neighborhood Activity Across Ilorin</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Area / Neighborhood</th>
+                                <th>Active & Total Surplus Listings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for n in neighborhood_stats %}
+                                <tr>
+                                    <td><strong>{{ n.name }}</strong></td>
+                                    <td><span class="badge bg-light text-dark border">{{ n.count }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="2" class="text-muted text-center py-3">No neighborhood listings recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

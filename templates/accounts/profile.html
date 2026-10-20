@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile Settings — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+                    <div>
+                        <h4 class="fw-bold mb-1">Profile & Contact Preferences</h4>
+                        <p class="text-muted small mb-0">Update your details, preferred Ilorin neighborhood, and contact method.</p>
+                    </div>
+                    <span class="badge bg-light text-dark border">{{ user.get_role_display }}</span>
+                </div>
+
+                <form method="post" action="{% url 'accounts:profile' %}">
+                    {% csrf_token %}
+
+                    <h6 class="fw-bold text-success mb-3">Personal & Neighborhood Information</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">First Name</label>
+                            {{ user_form.first_name }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Last Name</label>
+                            {{ user_form.last_name }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Telephone Number</label>
+                            {{ user_form.phone }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Primary Neighborhood</label>
+                            {{ user_form.primary_neighborhood }}
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-success mb-3">Business / Organization Details</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Business / Organization Name</label>
+                            {{ profile_form.organization_name }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Business Classification</label>
+                            {{ profile_form.business_type }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Preferred Handover Contact</label>
+                            {{ profile_form.preferred_contact }}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Address Landmark Guide</label>
+                            {{ profile_form.address_landmark }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">About / Bio</label>
+                            {{ profile_form.bio }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                        <button type="submit" class="btn btn-fb-primary px-4">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

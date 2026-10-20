@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Post Surplus Food — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="mb-4 pb-3 border-bottom">
+                    <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-2">Food Redistribution</span>
+                    <h3 class="fw-bold mb-1">Post Surplus Food</h3>
+                    <p class="text-muted small mb-0">Share surplus items with buyers at a discount or donate for free to the Ilorin community.</p>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" action="{% url 'listings:create' %}" id="listingForm">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small mb-3">
+                            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Food Title & Category -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Listing Title *</label>
+                            {{ form.title }}
+                            <div class="form-text small">e.g., 10 Fresh Loaves of Sliced Bread, 3 Crates of Tomatoes</div>
+                            {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Category *</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Listing Type & Pricing -->
+                    <div class="card bg-light border-0 p-3 mb-3 rounded-3">
+                        <h6 class="fw-bold text-success mb-2">Pricing & Offer Type</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Offer Type *</label>
+                                {{ form.listing_type }}
+                                {% if form.listing_type.errors %}<div class="text-danger small">{{ form.listing_type.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-4" id="origPriceGroup">
+                                <label class="form-label small fw-semibold">Original Price per Unit (₦)</label>
+                                {{ form.original_price }}
+                                {% if form.original_price.errors %}<div class="text-danger small">{{ form.original_price.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-4" id="discPriceGroup">
+                                <label class="form-label small fw-semibold">Discounted Price per Unit (₦)</label>
+                                {{ form.discounted_price }}
+                                {% if form.discounted_price.errors %}<div class="text-danger small">{{ form.discounted_price.errors.0 }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity & Measurement Units -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Total Quantity Offered *</label>
+                            {{ form.total_quantity }}
+                            {% if form.total_quantity.errors %}<div class="text-danger small">{{ form.total_quantity.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit of Measurement *</label>
+                            {{ form.unit }}
+                            {% if form.unit.errors %}<div class="text-danger small">{{ form.unit.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Food Condition Rating & Allergen Guidance -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Condition Rating *</label>
+                            {{ form.condition_rating }}
+                            <div class="form-text small">Mandatory honest disclosure of food state.</div>
+                            {% if form.condition_rating.errors %}<div class="text-danger small">{{ form.condition_rating.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Allergens (if any)</label>
+                            {{ form.allergens }}
+                            <div class="form-text small">e.g. Peanuts, Gluten, Dairy, or None Known</div>
+                        </div>
+                    </div>
+
+                    <!-- Storage Instructions & Description -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Storage & Reheating Guidance</label>
+                        {{ form.storage_instructions }}
+                        <div class="form-text small">e.g., Keep refrigerated below 5°C, Reheat thoroughly before consumption.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Detailed Description</label>
+                        {{ form.description }}
+                    </div>
+
+                    <!-- BYOC Checkbox -->
+                    <div class="form-check p-3 bg-light rounded-3 mb-3">
+                        {{ form.bring_your_own_container }}
+                        <label class="form-check-label fw-semibold small" for="{{ form.bring_your_own_container.id_for_label }}">
+                            Bring Your Own Bag/Bowl/Container (BYOC)
+                        </label>
+                        <div class="form-text small ms-4">Check this box if recipients must supply their own container for collection.</div>
+                    </div>
+
+                    <!-- Food Photo Upload -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Food Photograph (Optional, recommended)</label>
+                        {{ form.image }}
+                        <div class="form-text small">Clear photos increase claim rates by 4x. Max 5MB.</div>
+                        {% if form.image.errors %}<div class="text-danger small">{{ form.image.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <!-- Pickup Logistics & Collection Window -->
+                    <div class="card bg-light border-0 p-3 mb-4 rounded-3">
+                        <h6 class="fw-bold text-success mb-2">Collection Logistics & Deadlines</h6>
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Ilorin Neighborhood *</label>
+                                {{ form.neighborhood }}
+                                <div class="form-text small">Publicly visible zone</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Collection Starts At *</label>
+                                {{ form.collection_start }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Collection Deadline (Expires) *</label>
+                                {{ form.collection_end }}
+                            </div>
+                        </div>
+
+                        <div class="mt-2">
+                            <label class="form-label small fw-semibold">Private Collection Address / Stall Number *</label>
+                            {{ form.collection_address }}
+                            <div class="form-text small text-danger">
+                                <i class="bi bi-shield-lock-fill"></i> Privacy Protected: Full address will only be disclosed to users with a confirmed reservation.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-fb-primary btn-lg px-4 shadow-sm">Publish Surplus Listing</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Dynamically toggle price fields based on listing type
+    const listingTypeSelect = document.getElementById('id_listing_type');
+    const origPriceGroup = document.getElementById('origPriceGroup');
+    const discPriceGroup = document.getElementById('discPriceGroup');
+    const origPriceInput = document.getElementById('id_original_price');
+    const discPriceInput = document.getElementById('id_discounted_price');
+
+    function togglePricing() {
+        if (listingTypeSelect.value === 'DONATION') {
+            origPriceInput.value = '0.00';
+            discPriceInput.value = '0.00';
+            origPriceGroup.style.opacity = '0.5';
+            discPriceGroup.style.opacity = '0.5';
+            origPriceInput.readOnly = true;
+            discPriceInput.readOnly = true;
+        } else {
+            origPriceGroup.style.opacity = '1.0';
+            discPriceGroup.style.opacity = '1.0';
+            origPriceInput.readOnly = false;
+            discPriceInput.readOnly = false;
+        }
+    }
+
+    listingTypeSelect.addEventListener('change', togglePricing);
+    document.addEventListener('DOMContentLoaded', togglePricing);
+</script>
+{% endblock %}

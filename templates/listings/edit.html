@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Listing — {{ listing.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="mb-4 pb-3 border-bottom">
+                    <h3 class="fw-bold mb-1">Edit Food Listing</h3>
+                    <p class="text-muted small mb-0">Update listing description, prices, or collection window.</p>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" action="{% url 'listings:edit' listing.id %}">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small mb-3">
+                            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Listing Title *</label>
+                            {{ form.title }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Category *</label>
+                            {{ form.category }}
+                        </div>
+                    </div>
+
+                    <div class="card bg-light border-0 p-3 mb-3 rounded-3">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Offer Type *</label>
+                                {{ form.listing_type }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Original Price (₦)</label>
+                                {{ form.original_price }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Discounted Price (₦)</label>
+                                {{ form.discounted_price }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Total Quantity *</label>
+                            {{ form.total_quantity }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit of Measurement *</label>
+                            {{ form.unit }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Condition Rating *</label>
+                            {{ form.condition_rating }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Allergens</label>
+                            {{ form.allergens }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Storage & Reheating Guidance</label>
+                        {{ form.storage_instructions }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Description</label>
+                        {{ form.description }}
+                    </div>
+
+                    <div class="form-check p-3 bg-light rounded-3 mb-3">
+                        {{ form.bring_your_own_container }}
+                        <label class="form-check-label fw-semibold small" for="{{ form.bring_your_own_container.id_for_label }}">
+                            Bring Your Own Bag/Bowl/Container (BYOC)
+                        </label>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Update Photograph (Optional)</label>
+                        {{ form.image }}
+                    </div>
+
+                    <div class="card bg-light border-0 p-3 mb-4 rounded-3">
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Neighborhood *</label>
+                                {{ form.neighborhood }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Collection Starts *</label>
+                                {{ form.collection_start }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Collection Deadline *</label>
+                                {{ form.collection_end }}
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label small fw-semibold">Private Collection Address *</label>
+                            {{ form.collection_address }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{% url 'listings:detail' listing.id %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-fb-primary px-4">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

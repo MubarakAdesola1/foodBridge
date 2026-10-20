@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Food Safety & Terms of Service — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="mb-4">
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 rounded-pill fw-bold mb-2">Governance & Safety</span>
+                <h1 class="display-6 fw-bold">Food Safety Standards & Terms</h1>
+                <p class="text-muted">Last updated: October 2026 &bull; Applicable across Ilorin, Kwara State</p>
+            </div>
+
+            <!-- Prominent Non-Warranty Disclaimer -->
+            <div class="card border-danger shadow-sm mb-4">
+                <div class="card-header bg-danger text-white fw-bold d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-exclamation fs-5"></i> Legal Non-Warranty & Safety Notice
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>FoodBridge Ilorin operates solely as an information intermediary and matching platform.</strong> 
+                        FoodBridge does not inspect, test, prepare, handle, package, store, or transport food listings.
+                    </p>
+                    <p class="mb-0 text-secondary small">
+                        The presence of any listing on this platform does not constitute an endorsement or warranty of fitness for human consumption.
+                        Both food providers and recipients assume full responsibility for inspecting food quality, checking smell/appearance, and ensuring safe storage and reheating prior to ingestion.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Condition Rating Taxonomy -->
+            <div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded-3">
+                <h4 class="fw-bold text-success mb-3">Food Condition Classification</h4>
+                <p class="text-muted small">Every food provider must classify their items under one of the four standardized ratings:</p>
+
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item px-0 py-3">
+                        <span class="badge bg-success mb-1">FRESH SURPLUS</span>
+                        <h6 class="fw-bold mb-1">Prepared or Harvested Today</h6>
+                        <p class="small text-muted mb-0">High-grade fresh produce or bakery/kitchen food prepared on the same calendar day under hygienic standards.</p>
+                    </div>
+
+                    <div class="list-group-item px-0 py-3">
+                        <span class="badge bg-primary mb-1">NEAR BEST-BEFORE</span>
+                        <h6 class="fw-bold mb-1">Packaged Goods Approaching Expiry</h6>
+                        <p class="small text-muted mb-0">Commercially packaged dry or canned goods approaching manufacturer "Best Before" dates within 1 to 7 days. Must be completely sealed in original packaging.</p>
+                    </div>
+
+                    <div class="list-group-item px-0 py-3">
+                        <span class="badge bg-warning text-dark mb-1">COSMETIC IMPERFECTIONS</span>
+                        <h6 class="fw-bold mb-1">Edible Agricultural Surplus</h6>
+                        <p class="small text-muted mb-0">Fresh market or farm harvest (tomatoes, peppers, tubers, fruits) with superficial blemishes, skin marks, or irregular shapes that do not impair wholesome culinary quality.</p>
+                    </div>
+
+                    <div class="list-group-item px-0 py-3">
+                        <span class="badge bg-dark mb-1">DAY-END SURPLUS</span>
+                        <h6 class="fw-bold mb-1">Immediate Consumption Needed</h6>
+                        <p class="small text-muted mb-0">Unsold batches from restaurants, caterers, or bakeries. Must be refrigerated or reheated to at least 75°C and eaten within stated collection limits.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prohibited Foods List -->
+            <div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded-3">
+                <h4 class="fw-bold text-danger mb-3">Strictly Prohibited Food Items</h4>
+                <ul class="mb-0 text-secondary">
+                    <li>Any food item that has passed its mandatory <strong>"Use By"</strong> date.</li>
+                    <li>Unsealed, partially eaten, or consumer buffet leftovers.</li>
+                    <li>Raw seafood or poultry that has been stored without proper refrigeration or broken cold chain.</li>
+                    <li>Home-canned low-acid foods (risk of anaerobic botulism).</li>
+                    <li>Altered, expired, or uninspected baby formula or infant food.</li>
+                </ul>
+            </div>
+
+            <!-- Handshake & Dispute Protocol -->
+            <div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded-3">
+                <h4 class="fw-bold text-dark mb-3">Pickup Inspection & Dispute Protocol</h4>
+                <ol class="text-secondary mb-0">
+                    <li class="mb-2">
+                        <strong>Inspect Before Handshake:</strong> Upon meeting the donor at the designated Ilorin landmark, the recipient has the absolute right and duty to inspect the visual condition and temperature of the food.
+                    </li>
+                    <li class="mb-2">
+                        <strong>Right to Decline:</strong> If the food is visibly unwholesome, spoiled, or contrary to the listing description, the recipient must <strong>not disclose their Collection Verification PIN</strong>.
+                    </li>
+                    <li class="mb-2">
+                        <strong>Declining Transaction:</strong> The recipient taps "Decline / Cancel Pickup" on their dashboard, selecting "Food condition does not match description".
+                    </li>
+                    <li>
+                        <strong>Administrative Action:</strong> Multiple complaints trigger automatic seller account flags and immediate administrative suspension.
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

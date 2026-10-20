@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ listing.title }} — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}" class="text-success">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}?category={{ listing.category.slug }}" class="text-success">{{ listing.category.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ listing.title|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Left Column: Photos & Details -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+                <!-- Food Photo -->
+                <div style="max-height: 420px; background-color: #0f172a;" class="d-flex align-items-center justify-content-center overflow-hidden">
+                    {% if listing.images.first %}
+                        <img src="{{ listing.images.first.image.url }}" class="w-100 h-100 object-fit-contain" alt="{{ listing.title }}" style="max-height: 420px;">
+                    {% else %}
+                        <div class="py-5 text-center text-white-50">
+                            <i class="bi bi-card-image display-1 d-block mb-2"></i>
+                            <span>No photograph provided</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Main Info Body -->
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <span class="badge bg-light text-secondary border me-2">{{ listing.category.name }}</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ listing.get_neighborhood_display }}
+                            </span>
+                        </div>
+                        <div>
+                            {% if listing.is_free %}
+                                <span class="badge badge-donation fs-6 px-3 py-2"><i class="bi bi-gift-fill me-1"></i> FREE DONATION</span>
+                            {% else %}
+                                <span class="badge badge-discount fs-6 px-3 py-2">
+                                    ₦{{ listing.discounted_price|intcomma }} / {{ listing.get_unit_display }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <h2 class="fw-bold mb-2">{{ listing.title }}</h2>
+
+                    <!-- Owner & Neighborhood line -->
+                    <div class="d-flex align-items-center text-muted small mb-4 gap-2">
+                        <span>Offered by <strong>{{ listing.owner.profile.organization_name|default:listing.owner.get_full_name|default:listing.owner.email }}</strong></span>
+                        {% if listing.owner.is_verified %}
+                            <i class="bi bi-patch-check-fill text-primary" title="Verified Seller / NGO"></i>
+                        {% endif %}
+                        &bull; <span>Listed {{ listing.created_at|naturaltime }}</span>
+                    </div>
+
+                    <!-- Food Condition Notice Banner -->
+                    <div class="p-3 bg-light rounded-3 mb-4 border">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-dark">{{ listing.get_condition_rating_display }}</span>
+                            <span class="small text-muted fw-semibold">Mandatory Food Condition Disclosure</span>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            {% if listing.condition_rating == 'FRESH_SURPLUS' %}
+                                Prepared or harvested today. Prime condition edible food.
+                            {% elif listing.condition_rating == 'NEAR_BEST_BEFORE' %}
+                                Commercially packaged product approaching manufacturer Best-Before date.
+                            {% elif listing.condition_rating == 'COSMETIC_IMPERFECTION' %}
+                                Farm produce with minor surface blemishes or odd shapes; 100% wholesome.
+                            {% else %}
+                                End-of-day restaurant or bakery surplus. Recommended for immediate consumption.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- Description -->
+                    <h5 class="fw-bold text-dark mb-2">Description</h5>
+                    <p class="text-secondary mb-4">{{ listing.description|linebreaks }}</p>
+
+                    <!-- Storage Instructions & Allergens -->
+                    <div class="row g-3 mb-4">
+                        {% if listing.storage_instructions %}
+                            <div class="col-md-6">
+                                <div class="p-3 bg-warning-subtle rounded-3 border border-warning-subtle h-100">
+                                    <h6 class="fw-bold text-warning-emphasis mb-1"><i class="bi bi-thermometer-half"></i> Storage & Handling</h6>
+                                    <p class="small text-dark mb-0">{{ listing.storage_instructions }}</p>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if listing.allergens %}
+                            <div class="col-md-6">
+                                <div class="p-3 bg-danger-subtle rounded-3 border border-danger-subtle h-100">
+                                    <h6 class="fw-bold text-danger mb-1"><i class="bi bi-exclamation-octagon"></i> Allergen Notice</h6>
+                                    <p class="small text-danger mb-0">{{ listing.allergens }}</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if listing.bring_your_own_container %}
+                        <div class="alert alert-info py-2 small mb-4 d-flex align-items-center gap-2">
+                            <i class="bi bi-bag-check-fill fs-5 text-primary"></i>
+                            <div><strong>Bring Your Own Container (BYOC):</strong> The provider requests you bring your own bag, box, or bowl for collection.</div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Privacy Firewall: Collection Address & Contact -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <h6 class="fw-bold mb-2 d-flex align-items-center gap-2">
+                            <i class="bi bi-geo-alt-fill text-danger"></i> Collection Location & Contact
+                        </h6>
+
+                        {% if can_view_private_address %}
+                            <div class="p-3 bg-white rounded border border-success">
+                                <div class="text-success small fw-bold mb-1"><i class="bi bi-unlock-fill"></i> PRIVACY ACCESS GRANTED</div>
+                                <div><strong>Exact Pickup Address:</strong> {{ listing.collection_address }}</div>
+                                {% if listing.owner.profile.address_landmark %}
+                                    <div class="small text-muted"><strong>Landmark:</strong> {{ listing.owner.profile.address_landmark }}</div>
+                                {% endif %}
+                                <div class="mt-2">
+                                    <strong>Provider Telephone:</strong> <a href="tel:{{ listing.owner.phone }}">{{ listing.owner.phone }}</a>
+                                    <a href="https://wa.me/{{ listing.owner.phone|cut:'+'|cut:' ' }}" target="_blank" class="btn btn-outline-success btn-sm ms-2">
+                                        <i class="bi bi-whatsapp"></i> WhatsApp
+                                    </a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="p-3 bg-white rounded border">
+                                <div class="text-muted small mb-1"><i class="bi bi-lock-fill text-warning"></i> PRIVACY PROTECTED</div>
+                                <p class="mb-1"><strong>Neighborhood:</strong> {{ listing.get_neighborhood_display }}</p>
+                                {% if listing.owner.profile.address_landmark %}
+                                    <p class="small text-muted mb-2"><strong>General Landmark:</strong> {{ listing.owner.profile.address_landmark }}</p>
+                                {% endif %}
+                                <div class="small text-secondary">
+                                    <i class="bi bi-info-circle"></i> Exact street address, stall number, and provider phone are unlocked <strong>immediately upon placing a confirmed reservation</strong>.
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Moderation Flag Link -->
+                    <div class="text-end pt-2">
+                        <a href="{% url 'moderation:report_listing' listing.id %}" class="small text-danger text-decoration-none">
+                            <i class="bi bi-flag"></i> Report this listing for safety or fraud
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Reservation Action Card -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white sticky-top" style="top: 85px;">
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="small text-muted fw-semibold">Availability</div>
+                    <div class="h3 fw-bold text-success mb-0">
+                        {{ listing.available_quantity|floatformat }} <span class="fs-6 text-dark fw-normal">{{ listing.get_unit_display }} available</span>
+                    </div>
+                    <div class="small text-muted">Total offered: {{ listing.total_quantity|floatformat }} {{ listing.get_unit_display }}</div>
+                </div>
+
+                <!-- Price Summary -->
+                <div class="mb-3">
+                    {% if listing.is_free %}
+                        <div class="h4 fw-bold text-success mb-1">FREE</div>
+                        <div class="small text-muted">Community surplus donation (₦0.00)</div>
+                    {% else %}
+                        <div class="d-flex align-items-baseline gap-2">
+                            <div class="h3 fw-bold text-dark mb-0">₦{{ listing.discounted_price|intcomma }}</div>
+                            <div class="text-muted text-decoration-line-through small">₦{{ listing.original_price|intcomma }}</div>
+                            {% if listing.discount_percentage %}
+                                <span class="badge bg-danger small">-{{ listing.discount_percentage }}%</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted">per {{ listing.get_unit_display }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Collection Window -->
+                <div class="p-3 bg-light rounded-3 mb-4 small">
+                    <div class="mb-1"><strong>Pickup Starts:</strong> {{ listing.collection_start|date:"M d, g:i A" }}</div>
+                    <div><strong>Pickup Deadline:</strong> <span class="text-danger fw-bold">{{ listing.collection_end|date:"M d, g:i A" }}</span></div>
+                </div>
+
+                <!-- Reservation Actions -->
+                {% if listing.is_expired %}
+                    <div class="alert alert-secondary text-center small mb-0">
+                        <i class="bi bi-clock-history d-block fs-4 mb-1"></i>
+                        This listing has passed its collection deadline and has expired.
+                    </div>
+                {% elif listing.status == 'FULLY_RESERVED' %}
+                    <div class="alert alert-warning text-center small mb-0">
+                        <i class="bi bi-hourglass-split d-block fs-4 mb-1"></i>
+                        All units are currently reserved! Check back if a reservation is cancelled.
+                    </div>
+                {% elif is_owner %}
+                    <div class="alert alert-info text-center small mb-3">
+                        You are the owner of this food listing.
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'listings:edit' listing.id %}" class="btn btn-outline-secondary">Edit Listing</a>
+                        <a href="{% url 'listings:withdraw' listing.id %}" class="btn btn-outline-danger">Withdraw Listing</a>
+                    </div>
+                {% elif has_active_reservation %}
+                    <div class="p-3 bg-success-subtle rounded-3 border border-success-subtle text-center mb-3">
+                        <i class="bi bi-check-circle-fill fs-3 text-success d-block mb-1"></i>
+                        <h6 class="fw-bold mb-1">You Have Reserved This Food!</h6>
+                        <div class="small text-muted mb-2">Your Collection PIN:</div>
+                        <div class="h3 fw-bold text-success font-monospace mb-2">{{ user_reservation.verification_code }}</div>
+                        <div class="small text-secondary mb-3">Present this code to the provider upon physical collection.</div>
+                        <a href="{% url 'reservations:my_reservations' %}" class="btn btn-success btn-sm w-100">View in My Reservations</a>
+                    </div>
+                {% else %}
+                    <!-- Reservation Form -->
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'reservations:create' listing.id %}" id="reserveForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Select Quantity to Reserve</label>
+                                <div class="input-group">
+                                    <input type="number" name="quantity" id="reserveQty" value="1" min="1" max="{{ listing.available_quantity|floatformat:0 }}" class="form-control" required>
+                                    <span class="input-group-text">{{ listing.get_unit_display }}</span>
+                                </div>
+                                <div class="form-text small">Maximum {{ listing.available_quantity|floatformat:0 }} {{ listing.get_unit_display }}</div>
+                            </div>
+
+                            {% if not listing.is_free %}
+                                <div class="p-2 bg-light rounded text-center small mb-3">
+                                    Total Payment Due on Pickup: <strong id="totalPriceCalc">₦{{ listing.discounted_price|intcomma }}</strong>
+                                </div>
+                            {% endif %}
+
+                            <div class="form-text small text-secondary mb-3">
+                                <i class="bi bi-clock-history"></i> Hold rule: Reservations hold items for up to <strong>2 hours</strong>. Please only reserve if you intend to collect.
+                            </div>
+
+                            <button type="submit" class="btn btn-fb-primary btn-lg w-100 shadow-sm fw-bold">
+                                {% if listing.is_free %}Reserve Free Donation{% else %}Reserve & Pay on Pickup{% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="text-center p-3 bg-light rounded-3">
+                            <p class="small text-muted mb-3">Please sign in to reserve this surplus food and unlock collection details.</p>
+                            <a href="{% url 'accounts:login' %}?next={% url 'listings:detail' listing.id %}" class="btn btn-fb-primary w-100 mb-2">Sign In to Reserve</a>
+                            <a href="{% url 'accounts:register' %}" class="btn btn-outline-secondary btn-sm w-100">Create Account</a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const reserveQty = document.getElementById('reserveQty');
+    const totalPriceCalc = document.getElementById('totalPriceCalc');
+    const unitPrice = parseFloat("{{ listing.discounted_price }}");
+
+    if (reserveQty && totalPriceCalc) {
+        reserveQty.addEventListener('input', function() {
+            const val = parseFloat(this.value) || 0;
+            const total = (val * unitPrice).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            totalPriceCalc.textContent = '₦' + total;
+        });
+    }
+</script>
+{% endblock %}

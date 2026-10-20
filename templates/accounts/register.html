@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Register — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="text-center mb-4">
+                    <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold mb-2">Join FoodBridge</span>
+                    <h3 class="fw-bold mb-1">Create an Account</h3>
+                    <p class="text-muted small">Connect with surplus food donors and buyers across Ilorin</p>
+                </div>
+
+                <form method="post" action="{% url 'accounts:register' %}">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small mb-3">
+                            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">First Name / Contact Person *</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<div class="text-danger small">{{ form.first_name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Last Name / Surname *</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<div class="text-danger small">{{ form.last_name.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address (Login ID) *</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nigerian Telephone Number *</label>
+                        {{ form.phone }}
+                        <div class="form-text small">e.g. 08012345678 or +2348012345678</div>
+                        {% if form.phone.errors %}<div class="text-danger small">{{ form.phone.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Account Role *</label>
+                        {{ form.role }}
+                        <div class="form-text small">Choose whether you are offering surplus or seeking food.</div>
+                        {% if form.role.errors %}<div class="text-danger small">{{ form.role.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Primary Neighborhood in Ilorin *</label>
+                        {{ form.primary_neighborhood }}
+                        {% if form.primary_neighborhood.errors %}<div class="text-danger small">{{ form.primary_neighborhood.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Business / Organization Name (Optional)</label>
+                        {{ form.organization_name }}
+                        {% if form.organization_name.errors %}<div class="text-danger small">{{ form.organization_name.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Password *</label>
+                            {{ form.password1 }}
+                            {% if form.password1.errors %}<div class="text-danger small">{{ form.password1.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Confirm Password *</label>
+                            {{ form.password2 }}
+                            {% if form.password2.errors %}<div class="text-danger small">{{ form.password2.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        {{ form.terms_agreed }}
+                        <label class="form-check-label small" for="{{ form.terms_agreed.id_for_label }}">
+                            I agree to the <a href="{% url 'core:terms_safety' %}" target="_blank">Food Safety Guidelines</a> and acknowledge that FoodBridge is an information platform and does not certify food safety.
+                        </label>
+                        {% if form.terms_agreed.errors %}<div class="text-danger small">{{ form.terms_agreed.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-fb-primary btn-lg w-100 shadow-sm mb-3">Register Account</button>
+
+                    <div class="text-center small text-muted">
+                        Already have an account? <a href="{% url 'accounts:login' %}" class="fw-semibold text-success">Sign in here</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

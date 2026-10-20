@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}About & How It Works — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="text-center mb-5">
+                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">Our Mission</span>
+                <h1 class="display-6 fw-bold">Bridging Abundance and Need in Ilorin</h1>
+                <p class="lead text-muted">
+                    Reducing preventable food loss across Kwara State by connecting surplus food producers with local buyers and community beneficiaries.
+                </p>
+            </div>
+
+            <!-- The Problem & Solution -->
+            <div class="card border-0 shadow-sm p-4 p-md-5 mb-5 bg-white rounded-4">
+                <h3 class="fw-bold text-success mb-3">Why FoodBridge Ilorin?</h3>
+                <p>
+                    Across Ilorin—from wholesale produce stalls in <strong>Mandate and Ipata markets</strong> to commercial bakeries and restaurants in <strong>Fate, GRA, and Tanke</strong>—wholesome, edible food is routinely discarded at the end of each day due to lack of cold storage or impending shelf-life limits.
+                </p>
+                <p>
+                    Simultaneously, university students (University of Ilorin, Kwara State Polytechnic), working families, and community charities encounter severe food inflation. 
+                    <strong>FoodBridge Ilorin provides the missing coordination layer:</strong> turning potential waste into affordable sustenance and free charitable donations.
+                </p>
+            </div>
+
+            <!-- How It Works Step-by-Step -->
+            <h3 class="fw-bold text-center mb-4">How FoodBridge Works</h3>
+            <div class="row g-4 mb-5">
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 bg-light p-3 text-center rounded-3">
+                        <div class="display-5 text-success mb-2"><i class="bi bi-box-arrow-up"></i></div>
+                        <h6 class="fw-bold">1. Post Surplus</h6>
+                        <p class="small text-muted mb-0">Donors list surplus items with quantity, condition, collection deadline, and discounted or free price.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 bg-light p-3 text-center rounded-3">
+                        <div class="display-5 text-warning mb-2"><i class="bi bi-ticket-detailed"></i></div>
+                        <h6 class="fw-bold">2. Reserve Online</h6>
+                        <p class="small text-muted mb-0">Buyers select quantities and reserve atomically. The system generates a secret 6-digit Collection PIN.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 bg-light p-3 text-center rounded-3">
+                        <div class="display-5 text-primary mb-2"><i class="bi bi-geo-alt"></i></div>
+                        <h6 class="fw-bold">3. Meet at Landmark</h6>
+                        <p class="small text-muted mb-0">Recipient travels to the pickup point within the stated window and physically inspects the food.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 bg-light p-3 text-center rounded-3">
+                        <div class="display-5 text-success mb-2"><i class="bi bi-shield-check"></i></div>
+                        <h6 class="fw-bold">4. Handshake PIN</h6>
+                        <p class="small text-muted mb-0">Recipient reveals the PIN to the donor; donor marks transaction complete. Food rescued!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Self-Collection Model Notice -->
+            <div class="alert alert-warning border-warning-subtle p-4 rounded-4 mb-5">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-exclamation-triangle-fill fs-3 text-warning"></i>
+                    <div>
+                        <h5 class="fw-bold mb-1">Self-Collection Model</h5>
+                        <p class="mb-0 small text-secondary">
+                            FoodBridge Ilorin currently operates on a direct <strong>self-collection model</strong>. The platform does not operate a delivery fleet. 
+                            Donors and recipients arrange handover at designated public landmarks. All transactions are settled directly (cash or bank transfer) upon physical pickup.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA -->
+            <div class="text-center py-4">
+                <h4 class="fw-bold mb-3">Ready to join the movement?</h4>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{% url 'accounts:register' %}" class="btn btn-fb-primary btn-lg">Create Free Account</a>
+                    <a href="{% url 'core:home' %}" class="btn btn-outline-secondary btn-lg">Browse Listings</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

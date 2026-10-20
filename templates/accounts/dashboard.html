@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- User Welcome Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                Hello, {{ user.first_name|default:user.email }}!
+                {% if user.is_verified %}
+                    <i class="bi bi-patch-check-fill text-primary" title="Verified Member"></i>
+                {% endif %}
+            </h2>
+            <div class="text-muted small">
+                <span class="badge bg-light text-dark border me-2">{{ user.get_role_display }}</span>
+                <span><i class="bi bi-geo-alt-fill text-danger"></i> {{ user.get_primary_neighborhood_display }}</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'listings:create' %}" class="btn btn-fb-primary shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i> Post Surplus Food
+            </a>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-gear me-1"></i> Edit Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+                <div class="text-muted small fw-semibold">Active Bookings</div>
+                <div class="h3 fw-bold text-success mb-0">{{ active_reservations.count }}</div>
+                <div class="small text-muted mt-1">Awaiting your pickup</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+                <div class="text-muted small fw-semibold">My Active Listings</div>
+                <div class="h3 fw-bold text-dark mb-0">{{ active_listings.count }}</div>
+                <div class="small text-muted mt-1">Surplus currently live</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+                <div class="text-muted small fw-semibold">Pending Handovers</div>
+                <div class="h3 fw-bold text-warning mb-0">{{ pending_pickups.count }}</div>
+                <div class="small text-muted mt-1">Recipients coming to pick up</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+                <div class="text-muted small fw-semibold">Redistributed Food</div>
+                <div class="h3 fw-bold text-success mb-0">{{ total_food_redistributed|floatformat:1 }}</div>
+                <div class="small text-muted mt-1">Kg / portions handed over</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: Donor Pending Pickups Verification Handshake Tool -->
+    {% if pending_pickups %}
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning-subtle text-dark fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-person-check-fill text-warning fs-5"></i> Incoming Handovers (Verify Recipient PIN)
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Listing Item</th>
+                                <th>Recipient</th>
+                                <th>Qty Reserved</th>
+                                <th>Payment Due</th>
+                                <th>Enter Verification PIN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pickup in pending_pickups %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ pickup.listing.title }}</div>
+                                        <div class="small text-muted">Hold expires: {{ pickup.expires_at|time:"g:i A" }}</div>
+                                    </td>
+                                    <td>
+                                        <div>{{ pickup.recipient.get_full_name|default:pickup.recipient.email }}</div>
+                                        <div class="small text-muted"><i class="bi bi-telephone"></i> {{ pickup.recipient.phone }}</div>
+                                    </td>
+                                    <td><span class="badge bg-secondary">{{ pickup.quantity_reserved }} {{ pickup.listing.get_unit_display }}</span></td>
+                                    <td>
+                                        {% if pickup.listing.is_free %}
+                                            <span class="badge bg-success">FREE</span>
+                                        {% else %}
+                                            <strong>₦{{ pickup.total_price|intcomma }}</strong>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form method="post" action="{% url 'reservations:confirm' pickup.id %}" class="d-flex gap-2">
+                                            {% csrf_token %}
+                                            <input type="text" name="verification_code" placeholder="e.g. FB-XXXX" class="form-control form-control-sm text-uppercase" style="width: 130px;" required>
+                                            <button type="submit" class="btn btn-success btn-sm fw-bold">Confirm Handover</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Section 2: Recipient Active Bookings -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-success"><i class="bi bi-ticket-detailed-fill me-2"></i> My Active Reservations</h5>
+            <a href="{% url 'reservations:my_reservations' %}" class="btn btn-outline-secondary btn-sm">Full Booking History</a>
+        </div>
+        <div class="card-body">
+            {% if active_reservations %}
+                <div class="row g-3">
+                    {% for res in active_reservations %}
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 bg-light position-relative">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold mb-0 text-truncate" style="max-width: 250px;">{{ res.listing.title }}</h6>
+                                    <span class="badge bg-warning text-dark">Pending Pickup</span>
+                                </div>
+
+                                <!-- Verification Code PIN Badge -->
+                                <div class="p-2 my-2 bg-white rounded border border-success text-center">
+                                    <div class="small text-muted">Show this PIN to donor on collection:</div>
+                                    <div class="h4 fw-bold text-success font-monospace mb-0 letter-spacing-1">{{ res.verification_code }}</div>
+                                </div>
+
+                                <div class="small text-secondary mb-1">
+                                    <i class="bi bi-box-seam me-1"></i> Reserved: <strong>{{ res.quantity_reserved }} {{ res.listing.get_unit_display }}</strong>
+                                    {% if not res.listing.is_free %}
+                                        &bull; Amount Due: <strong>₦{{ res.total_price|intcomma }}</strong>
+                                    {% else %}
+                                        &bull; <span class="badge bg-success">FREE DONATION</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="small text-secondary mb-1">
+                                    <i class="bi bi-geo-alt-fill text-danger me-1"></i> Pickup: {{ res.listing.get_neighborhood_display }}
+                                </div>
+
+                                <!-- Unlocked private address -->
+                                <div class="small text-dark p-2 bg-white rounded border mb-2">
+                                    <strong>Collection Address:</strong> {{ res.listing.collection_address }}<br>
+                                    <strong>Donor Phone:</strong> <a href="tel:{{ res.listing.owner.phone }}">{{ res.listing.owner.phone }}</a>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                                    <span>Hold expires: <strong class="text-danger">{{ res.expires_at|time:"g:i A" }}</strong></span>
+                                    <form method="post" action="{% url 'reservations:cancel' res.id %}" onsubmit="return confirm('Are you sure you want to cancel this reservation? Items will be released back to the community.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0">Cancel</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-basket display-5 d-block mb-2 text-secondary opacity-50"></i>
+                    <p class="mb-2">You currently have no active food reservations.</p>
+                    <a href="{% url 'core:home' %}" class="btn btn-fb-primary btn-sm">Browse Available Surplus</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 3: My Food Listings -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-box-seam-fill me-2"></i> Food Listings I Am Sharing</h5>
+            <a href="{% url 'listings:create' %}" class="btn btn-fb-primary btn-sm">+ Post New Surplus</a>
+        </div>
+        <div class="card-body p-0">
+            {% if my_listings %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Item Title</th>
+                                <th>Type & Price</th>
+                                <th>Inventory</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for listing in my_listings %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'listings:detail' listing.id %}" class="fw-bold text-dark text-decoration-none">
+                                            {{ listing.title }}
+                                        </a>
+                                        <div class="small text-muted">{{ listing.category.name }} &bull; {{ listing.get_neighborhood_display }}</div>
+                                    </td>
+                                    <td>
+                                        {% if listing.is_free %}
+                                            <span class="badge bg-success">Free Donation</span>
+                                        {% else %}
+                                            <div>₦{{ listing.discounted_price|intcomma }}</div>
+                                            <small class="text-muted text-decoration-line-through">₦{{ listing.original_price|intcomma }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ listing.available_quantity|floatformat }}</strong> / {{ listing.total_quantity|floatformat }} {{ listing.get_unit_display }}
+                                    </td>
+                                    <td>
+                                        <small>{{ listing.collection_end|date:"M d, g:i A" }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if listing.status == 'ACTIVE' %}bg-success{% elif listing.status == 'FULLY_RESERVED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                            {{ listing.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'listings:detail' listing.id %}" class="btn btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                                            <a href="{% url 'listings:edit' listing.id %}" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                            {% if listing.status == 'ACTIVE' %}
+                                                <a href="{% url 'listings:withdraw' listing.id %}" class="btn btn-outline-danger" title="Withdraw"><i class="bi bi-x-circle"></i></a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <p class="mb-2">You haven't posted any food surplus listings yet.</p>
+                    <a href="{% url 'listings:create' %}" class="btn btn-fb-primary btn-sm">Post Your First Surplus Item</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

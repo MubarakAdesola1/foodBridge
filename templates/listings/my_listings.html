@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}My Food Listings — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h3 class="fw-bold mb-1">My Food Listings</h3>
+            <p class="text-muted small mb-0">Track and manage the surplus food you have posted on FoodBridge.</p>
+        </div>
+        <a href="{% url 'listings:create' %}" class="btn btn-fb-primary shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> Post New Surplus
+        </a>
+    </div>
+
+    {% if listings %}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Item Title</th>
+                            <th>Category</th>
+                            <th>Neighborhood</th>
+                            <th>Pricing</th>
+                            <th>Inventory Remaining</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for listing in listings %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'listings:detail' listing.id %}" class="fw-bold text-dark text-decoration-none">
+                                        {{ listing.title }}
+                                    </a>
+                                </td>
+                                <td><span class="badge bg-light text-secondary border">{{ listing.category.name }}</span></td>
+                                <td><small>{{ listing.get_neighborhood_display }}</small></td>
+                                <td>
+                                    {% if listing.is_free %}
+                                        <span class="badge bg-success">Free</span>
+                                    {% else %}
+                                        <strong>₦{{ listing.discounted_price|intcomma }}</strong>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ listing.available_quantity|floatformat }}</strong> / {{ listing.total_quantity|floatformat }} {{ listing.get_unit_display }}
+                                </td>
+                                <td><small>{{ listing.collection_end|date:"M d, g:i A" }}</small></td>
+                                <td>
+                                    <span class="badge {% if listing.status == 'ACTIVE' %}bg-success{% elif listing.status == 'FULLY_RESERVED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                        {{ listing.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'listings:detail' listing.id %}" class="btn btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                                        <a href="{% url 'listings:edit' listing.id %}" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                        {% if listing.status == 'ACTIVE' %}
+                                            <a href="{% url 'listings:withdraw' listing.id %}" class="btn btn-outline-danger" title="Withdraw"><i class="bi bi-x-circle"></i></a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center py-5 bg-white rounded-4 border p-4">
+            <i class="bi bi-box-seam display-4 text-muted mb-3 d-block"></i>
+            <h5 class="fw-bold text-dark">You have not posted any food listings yet</h5>
+            <p class="text-muted small mb-4">Start sharing excess inventory and reduce waste in your local neighborhood.</p>
+            <a href="{% url 'listings:create' %}" class="btn btn-fb-primary">Post Surplus Food Now</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}My Food Reservations — FoodBridge Ilorin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h3 class="fw-bold mb-1">My Food Reservations</h3>
+            <p class="text-muted small mb-0">View your active pickup PINs and collection history.</p>
+        </div>
+        <a href="{% url 'core:home' %}" class="btn btn-fb-primary shadow-sm">
+            <i class="bi bi-search me-1"></i> Browse More Surplus
+        </a>
+    </div>
+
+    <!-- Active Reservations Section -->
+    <h5 class="fw-bold text-success mb-3 d-flex align-items-center gap-2">
+        <i class="bi bi-ticket-detailed-fill"></i> Active Pickups Awaiting Collection ({{ active_reservations.count }})
+    </h5>
+
+    {% if active_reservations %}
+        <div class="row g-4 mb-5">
+            {% for res in active_reservations %}
+                <div class="col-md-6 col-lg-6">
+                    <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 position-relative">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold mb-0">
+                                <a href="{% url 'listings:detail' res.listing.id %}" class="text-dark text-decoration-none">
+                                    {{ res.listing.title }}
+                                </a>
+                            </h5>
+                            <span class="badge bg-warning text-dark">Pending Pickup</span>
+                        </div>
+
+                        <!-- Verification PIN Box -->
+                        <div class="p-3 my-3 bg-light rounded-3 text-center border border-success">
+                            <div class="text-muted small">Show this Collection PIN to the donor:</div>
+                            <div class="display-6 fw-bold text-success font-monospace letter-spacing-1 my-1">{{ res.verification_code }}</div>
+                            <div class="small text-danger fw-semibold">
+                                <i class="bi bi-hourglass-split"></i> Hold expires: {{ res.expires_at|time:"g:i A" }} ({{ res.expires_at|date:"M d" }})
+                            </div>
+                        </div>
+
+                        <!-- Details & Quantities -->
+                        <div class="small mb-3">
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Quantity Reserved:</span>
+                                <strong>{{ res.quantity_reserved }} {{ res.listing.get_unit_display }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Payment Due at Handover:</span>
+                                <strong>
+                                    {% if res.listing.is_free %}
+                                        <span class="text-success">FREE DONATION</span>
+                                    {% else %}
+                                        ₦{{ res.total_price|intcomma }} (Cash or Bank Transfer)
+                                    {% endif %}
+                                </strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Neighborhood / Area:</span>
+                                <span>{{ res.listing.get_neighborhood_display }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Unlocked Contact & Address -->
+                        <div class="p-3 bg-light rounded-3 small mb-3">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-geo-alt-fill text-danger"></i> Pickup Location</h6>
+                            <p class="mb-2">{{ res.listing.collection_address }}</p>
+                            <div>
+                                <strong>Donor Contact:</strong> <a href="tel:{{ res.listing.owner.phone }}">{{ res.listing.owner.phone }}</a>
+                                <a href="https://wa.me/{{ res.listing.owner.phone|cut:'+'|cut:' ' }}" target="_blank" class="btn btn-outline-success btn-sm ms-2">
+                                    <i class="bi bi-whatsapp"></i> Chat on WhatsApp
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Cancellation Form -->
+                        <div class="mt-auto pt-2 text-end">
+                            <form method="post" action="{% url 'reservations:cancel' res.id %}" onsubmit="return confirm('Cancel this reservation? The reserved quantity will immediately be restored to the community pool.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1"></i> Cancel Reservation
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-light border p-4 rounded-4 mb-5 text-center">
+            <p class="text-muted mb-2">You do not have any pending reservations.</p>
+            <a href="{% url 'core:home' %}" class="btn btn-fb-primary btn-sm">Discover Available Surplus Food</a>
+        </div>
+    {% endif %}
+
+    <!-- Past Collections History -->
+    <h5 class="fw-bold text-dark mb-3">Past Collections & History</h5>
+    {% if past_reservations %}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item Title</th>
+                            <th>Qty</th>
+                            <th>Total Price</th>
+                            <th>Reserved Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in past_reservations %}
+                            <tr>
+                                <td>
+                                    <strong>{{ res.listing.title }}</strong>
+                                    <div class="text-muted">{{ res.listing.get_neighborhood_display }}</div>
+                                </td>
+                                <td>{{ res.quantity_reserved }} {{ res.listing.get_unit_display }}</td>
+                                <td>
+                                    {% if res.listing.is_free %}
+                                        <span class="badge bg-success">FREE</span>
+                                    {% else %}
+                                        ₦{{ res.total_price|intcomma }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ res.reserved_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <span class="badge {% if res.status == 'COMPLETED' %}bg-success{% elif res.status == 'EXPIRED' %}bg-dark{% else %}bg-secondary{% endif %}">
+                                        {{ res.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <p class="text-muted small">No past history recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
