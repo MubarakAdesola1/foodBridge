@@ -170,3 +170,4 @@ To avoid misleading metrics, calculations must follow this taxonomy:
 - FoodBridge operates exclusively on a self-collection (pickup) model in Phase 1.
 - Donors and recipients are solely responsible for traveling to the pickup point.
 - Donors are strongly advised to select safe, well-lit, public landmarks in Ilorin (e.g., recognizable street junctions, market stalls, business storefronts) rather than secluded private residences.
+

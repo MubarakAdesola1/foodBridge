@@ -207,3 +207,4 @@ Food listings naturally expire when their collection deadline passes.
   - Finds all uncollected `PENDING` reservations past their deadline, marks them `EXPIRED`, and releases inventory.
 - In development/MVP: Can be triggered via a Linux `cron` job every 15 minutes, or via a simple URL endpoint protected by a secret bearer token.
 - Post-MVP: Seamlessly migration to Celery Beat or django-q when asynchronous workers are introduced.
+

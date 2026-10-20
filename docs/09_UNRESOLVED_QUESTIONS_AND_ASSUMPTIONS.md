@@ -27,25 +27,20 @@ During the architectural design of FoodBridge Ilorin, the following key assumpti
 
 ---
 
-## 2. Key Unresolved Questions for Stakeholder Alignment
+## 2. Resolved Stakeholder Decisions
 
-Before commencing Phase 0 implementation, the solo developer and project stakeholders should review and resolve the following product decisions:
+The following product decisions were reviewed and approved by the project stakeholder:
 
-### Question 1: Reservation Hold Timeout Window
-- **Context:** If a listing has a collection window from 10:00 AM to 6:00 PM, and a user reserves food at 10:30 AM:
-  - *Option A:* The reservation holds the inventory until the collection window closes at 6:00 PM.
-  - *Option B (Recommended):* The reservation holds the inventory for a maximum of **2 hours** (or until collection window ends, whichever is shorter). If the recipient does not collect and confirm within 2 hours, the reservation automatically lapses and restocks the item so someone else can claim it.
-- *Decision Needed:* Should we implement a fixed 2-hour reservation timeout or hold until the listing's final deadline?
+### Decision 1: Reservation Hold Timeout Window
+- **Approved Policy:** A reservation holds inventory for a maximum of **2 hours** or until the listing's `collection_end` deadline, **whichever is shorter**.
+- If the recipient does not present the Verification Code to the donor and complete pickup within this window, the scheduled sweeper automatically transitions the reservation to `EXPIRED` and restores the items to the available inventory pool.
 
-### Question 2: Maximum Concurrent Active Reservations per User
-- **Context:** To prevent bad actors or hoarders from locking down inventory across multiple bakeries or markets:
-  - *Option A:* Limit regular users to a maximum of **2 or 3 active pending reservations** simultaneously.
-  - *Option B:* Allow unlimited reservations.
-- *Recommendation:* Enforce a cap of 3 active pending reservations for `RECIPIENT_BUYER` accounts, while granting higher limits to verified `CHARITY_NGO` accounts.
+### Decision 2: Active Reservation Limits
+- **Approved Policy:** Regular users (`RECIPIENT_BUYER`) are capped at a maximum of **3 active pending reservations** simultaneously to eliminate inventory hoarding.
+- Verified non-profits (`CHARITY_NGO`) are granted a higher concurrency allowance (up to 10 active reservations) to facilitate bulk redistribution.
 
-### Question 3: Predefined Ilorin Neighborhood Taxonomy
-- **Context:** What initial list of neighborhoods and zones should be seeded into the system?
-- *Proposed List:*
+### Decision 3: Seed Ilorin Neighborhood Taxonomy
+- **Approved List:**
   1. Tanke (University of Ilorin axis / Tipper Garage)
   2. Fate / Basin
   3. GRA (Government Reserved Area)
@@ -56,14 +51,13 @@ Before commencing Phase 0 implementation, the solo developer and project stakeho
   8. Kulende / Sango / Maraba
   9. Ganmo / Amoyo
   10. Oloje / Ogidi
-- *Decision Needed:* Are there additional key areas or agricultural hubs in or around Ilorin that should be added to the seed taxonomy?
+  11. Irewolede
+  12. Airport / Eyenkorin axis
 
-### Question 4: Packaging and Containers Policy
-- **Context:** When picking up cooked food, bakery items, or bulk produce (e.g. tomatoes, grains):
-  - Should listings include a boolean flag: `"Bring Your Own Container (BYOC)"`?
-- *Recommendation:* Include a `"Container / Packaging Provided"` vs. `"Bring Your Own Bag/Bowl"` field on the listing creation form to prevent disputes at pickup.
+### Decision 4: Packaging and Container Policy
+- **Approved Policy:** The listing creation form includes a mandatory checkbox: `"Bring Your Own Bag/Container (BYOC)"`. Listings will explicitly indicate whether packaging is provided by the donor or required to be brought by the recipient.
 
-### Question 5: Rejection / Dispute Protocol at Handshake
-- **Context:** If a recipient arrives at the pickup point and finds the food is spoiled, bruised, or not as described:
-  - *Protocol:* The recipient simply declines the item and does not disclose the Verification Code. The recipient taps "Decline / Cancel Pickup" and selects reason "Food condition does not match description".
-  - If a listing receives a rejection of this nature, does it automatically trigger an administrative flag on the seller?
+### Decision 5: Pickup Inspection & Dispute Protocol
+- **Approved Policy:** If a recipient arrives at pickup and finds the food unwholesome or contrary to description, they simply decline the handover and do **not** disclose the Verification Code. The recipient taps "Decline / Cancel Pickup" with reason "Food condition does not match description", triggering an audit log and incrementing the seller's dispute counter for moderator review.
+
+

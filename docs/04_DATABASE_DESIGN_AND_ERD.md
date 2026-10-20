@@ -64,6 +64,7 @@ erDiagram
         string condition_rating "FRESH_SURPLUS, NEAR_BEST_BEFORE, etc."
         text storage_instructions
         string allergens
+        boolean bring_your_own_container "BYOC packaging policy"
         text collection_address "Full pickup location"
         string neighborhood "Ilorin zone"
         datetime collection_start
@@ -183,6 +184,7 @@ Core entity for food listings.
 | `condition_rating` | CharField (30) | No | `FRESH_SURPLUS`, `NEAR_BEST_BEFORE`, `COSMETIC_IMPERFECTION`, `DAY_END_SURPLUS` |
 | `storage_instructions`| TextField | Yes | "Keep chilled", "Reheat before consumption" |
 | `allergens` | CharField (255) | Yes | Comma-separated allergen warnings |
+| `bring_your_own_container`| BooleanField | No | Default `False`. True if recipient must bring containers. |
 | `collection_address`| TextField | No | Full private pickup address |
 | `neighborhood` | CharField (50) | No | Public zone (Tanke, Fate, Mandate, etc.) |
 | `collection_start` | DateTimeField | No | Pickup start window |
@@ -276,3 +278,4 @@ To ensure sub-100ms response times on discovery queries:
 - **Index for Neighborhood Filter:** `(neighborhood, status)` — optimizes local discovery by Ilorin districts.
 - **Index for Category Filter:** `(category_id, status)`.
 - **Index for Verification Code:** Unique B-Tree index on `reservations_reservation(verification_code)` for instantaneous pickup code validation.
+

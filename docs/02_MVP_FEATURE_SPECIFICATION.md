@@ -130,3 +130,4 @@ To ensure high code quality, security, and reliability without getting bogged do
 - **Strict Distinction:**
   - $\text{Listed Quantity} \ge \text{Reserved Quantity} \ge \text{Verified Collected Quantity}$.
   - Only `status = COMPLETED` reservations count towards Verified Rescued Food.
+

@@ -62,3 +62,4 @@ Because FoodBridge operates via self-collection in Ilorin, in-person pickups car
 ### 4.3 Concurrency & Race Condition Defense
 - **The Double-Booking Exploit:** If Listing A has 1 portion remaining, two buyers clicking "Reserve" at the exact same millisecond must not both receive reservations.
 - **Defense Mechanism:** Django `transaction.atomic()` combined with `select_for_update()`. The first transaction acquires an exclusive row-level lock in PostgreSQL; the second transaction waits, re-reads the updated `available_quantity` (which is now 0), and receives a clean validation rejection rather than corrupting the database.
+

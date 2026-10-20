@@ -100,3 +100,4 @@ The success of FoodBridge Ilorin will be evaluated along four measurable dimensi
    - Protection against CSRF, SQL Injection, and Cross-Site Scripting (XSS).
 4. **Food Safety & Disclaimer Transparency:**
    - The platform is an information and connection broker, not a certified food testing agency. Prominent disclaimers must state that food safety inspections remain the shared responsibility of donor and recipient. Every listing must record storage condition, food status, and allergen disclosures.
+

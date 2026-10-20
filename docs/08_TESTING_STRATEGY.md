@@ -112,3 +112,4 @@ python manage.py test apps.impact
 # Run with verbose output and timing
 python manage.py test --verbosity=2
 ```
+
