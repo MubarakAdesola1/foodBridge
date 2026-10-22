@@ -105,7 +105,32 @@ class CustomUser(AbstractUser):
         Complies with Nigeria Data Protection Act (NDPA 2023) Right to Erasure.
         Anonymizes personal identifying data (PII) and deactivates login while preserving
         referential database integrity for historic transactions and impact metrics.
+
+        Raises ValidationError if the user has active commitments (active food listings
+        or pending reservations) that must be resolved first.
         """
+        from django.core.exceptions import ValidationError
+        from apps.reservations.models import Reservation
+        from apps.listings.models import FoodListing
+
+        # Guard against active reservations as recipient
+        if Reservation.objects.filter(recipient=self, status=Reservation.Status.PENDING).exists():
+            raise ValidationError(
+                _("Cannot deactivate account while you have active pending reservations. Please cancel or complete them first.")
+            )
+
+        # Guard against active listings as donor
+        if FoodListing.objects.filter(owner=self, status__in=[FoodListing.Status.ACTIVE, FoodListing.Status.FULLY_RESERVED]).exists():
+            raise ValidationError(
+                _("Cannot deactivate account while you have active food listings. Please withdraw them or complete all collections first.")
+            )
+
+        # Guard against pending reservations on donor's listings
+        if Reservation.objects.filter(listing__owner=self, status=Reservation.Status.PENDING).exists():
+            raise ValidationError(
+                _("Cannot deactivate account while there are reservations pending collection on your listings.")
+            )
+
         self.is_active = False
         self.set_unusable_password()
         self.first_name = "Former"

@@ -197,6 +197,22 @@ class FoodListing(models.Model):
             if self.collection_end <= timezone.now() and self.status == self.Status.ACTIVE:
                 self.status = self.Status.EXPIRED
 
+        # Protect collection deadline if active holds exist
+        if self.pk and self.collection_end:
+            from apps.reservations.models import Reservation
+            from django.db.models import Max
+            active_holds = Reservation.objects.filter(
+                listing=self,
+                status=Reservation.Status.PENDING
+            )
+            latest_hold = active_holds.aggregate(latest=Max('expires_at'))['latest']
+            if latest_hold and self.collection_end < latest_hold:
+                raise ValidationError({
+                    'collection_end': _(
+                        f'Cannot shorten collection deadline earlier than active reservation hold expiration ({latest_hold.strftime("%Y-%m-%d %H:%M:%S")}).'
+                    )
+                })
+
         # Ensure available quantity defaults to total quantity if not set
         if self.available_quantity is None and self.total_quantity is not None:
             self.available_quantity = self.total_quantity

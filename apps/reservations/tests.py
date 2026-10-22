@@ -245,6 +245,59 @@ class ReservationsServiceTests(TestCase):
             confirm_collection_service(self.donor, res.id, res.verification_code)
         self.assertIn('already completed', str(ctx.exception))
 
+    def test_handshake_confirmation_on_suspended_listing_rejected(self):
+        """Suspended listing blocks physical collection confirmation for food safety."""
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        self.listing.status = FoodListing.Status.SUSPENDED
+        self.listing.save(update_fields=['status'])
+
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('suspended by moderation', str(ctx.exception))
+        # Reservation status is not silently corrupted or deleted
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.PENDING)
+
+    def test_handshake_confirmation_on_withdrawn_listing_rejected(self):
+        """Withdrawn listing blocks collection confirmation."""
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        self.listing.status = FoodListing.Status.WITHDRAWN
+        self.listing.save(update_fields=['status'])
+
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('withdrawn by the provider', str(ctx.exception))
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.PENDING)
+
+    def test_handshake_confirmation_on_expired_listing_rejected(self):
+        """Listing past collection deadline blocks collection confirmation."""
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        # Simulate time moving past collection deadline
+        past = timezone.now() - timedelta(minutes=5)
+        FoodListing.objects.filter(pk=self.listing.pk).update(
+            collection_start=past - timedelta(hours=2),
+            collection_end=past,
+            status=FoodListing.Status.EXPIRED
+        )
+        self.listing.refresh_from_db()
+
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('deadline has expired', str(ctx.exception))
+
+    def test_handshake_confirmation_on_fully_reserved_listing_succeeds(self):
+        """Listing in FULLY_RESERVED status allows valid confirmation of holds."""
+        # Reserve all 10 units -> listing becomes FULLY_RESERVED
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('10.00'))
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.status, FoodListing.Status.FULLY_RESERVED)
+
+        confirmed = confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertEqual(confirmed.status, Reservation.Status.COMPLETED)
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.status, FoodListing.Status.COMPLETED)
+
     def test_verification_code_csprng_entropy_and_format(self):
         from .models import generate_verification_code, VERIFICATION_CHARS
         codes = set()

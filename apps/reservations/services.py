@@ -105,6 +105,36 @@ def confirm_collection_service(donor_user, reservation_id, verification_code):
         raise ValidationError(f"This reservation is already {reservation.get_status_display().lower()}.")
 
     now = timezone.now()
+    listing = reservation.listing
+
+    # Validate listing eligibility for collection
+    if listing.status == FoodListing.Status.SUSPENDED:
+        security_logger.warning(
+            "Collection confirmation blocked: listing %s is suspended by moderation (user: %s, res: %s)",
+            listing.id, donor_user.id, reservation_id
+        )
+        raise ValidationError("Collection cannot be confirmed because this listing is currently suspended by moderation for safety review.")
+
+    if listing.status == FoodListing.Status.WITHDRAWN:
+        security_logger.info(
+            "Collection confirmation blocked: listing %s was withdrawn by provider (user: %s, res: %s)",
+            listing.id, donor_user.id, reservation_id
+        )
+        raise ValidationError("Collection cannot be confirmed because this listing has been withdrawn by the provider.")
+
+    if listing.status == FoodListing.Status.EXPIRED or listing.collection_end <= now:
+        security_logger.info(
+            "Collection confirmation blocked: listing %s deadline has expired (user: %s, res: %s)",
+            listing.id, donor_user.id, reservation_id
+        )
+        raise ValidationError("Collection cannot be confirmed because this listing's collection deadline has expired.")
+
+    if listing.status not in (FoodListing.Status.ACTIVE, FoodListing.Status.FULLY_RESERVED):
+        security_logger.warning(
+            "Collection confirmation blocked: listing %s status '%s' is ineligible for collection (res: %s)",
+            listing.id, listing.status, reservation_id
+        )
+        raise ValidationError(f"Collection cannot be confirmed for a listing with status '{listing.get_status_display()}'.")
 
     # Expiry check
     if reservation.expires_at <= now:
@@ -163,6 +193,17 @@ def confirm_collection_service(donor_user, reservation_id, verification_code):
         if res.status != Reservation.Status.PENDING:
             raise ValidationError(f"This reservation is already {res.get_status_display().lower()}.")
 
+        # Lock listing row and re-verify eligibility to prevent race conditions
+        locked_listing = FoodListing.objects.select_for_update().get(id=res.listing_id)
+        if locked_listing.status == FoodListing.Status.SUSPENDED:
+            raise ValidationError("Collection cannot be confirmed because this listing is currently suspended by moderation.")
+        if locked_listing.status == FoodListing.Status.WITHDRAWN:
+            raise ValidationError("Collection cannot be confirmed because this listing has been withdrawn by the provider.")
+        if locked_listing.status == FoodListing.Status.EXPIRED or locked_listing.collection_end <= now:
+            raise ValidationError("Collection cannot be confirmed because this listing's collection deadline has expired.")
+        if locked_listing.status not in (FoodListing.Status.ACTIVE, FoodListing.Status.FULLY_RESERVED):
+            raise ValidationError(f"Collection cannot be confirmed for a listing with status '{locked_listing.get_status_display()}'.")
+
         res.status = Reservation.Status.COMPLETED
         res.collected_at = now
         res.failed_verification_attempts = 0
@@ -174,7 +215,7 @@ def confirm_collection_service(donor_user, reservation_id, verification_code):
         )
 
         # Check if listing is now fully completed
-        listing = FoodListing.objects.select_for_update().get(id=res.listing_id)
+        listing = locked_listing
         if listing.available_quantity == 0:
             uncompleted = Reservation.objects.filter(
                 listing=listing,

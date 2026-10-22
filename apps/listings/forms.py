@@ -118,12 +118,21 @@ class FoodListingForm(forms.ModelForm):
                 )
 
             # Check if active holds exist
-            has_active_holds = Reservation.objects.filter(
+            from django.db.models import Max
+            active_holds = Reservation.objects.filter(
                 listing=self.instance,
                 status=Reservation.Status.PENDING
-            ).exists()
+            )
+            has_active_holds = active_holds.exists()
 
             if has_active_holds:
+                latest_hold = active_holds.aggregate(latest=Max('expires_at'))['latest']
+                if latest_hold and collection_end and collection_end < latest_hold:
+                    self.add_error(
+                        'collection_end',
+                        _(f'Cannot shorten collection deadline earlier than active reservation hold expiration ({latest_hold.strftime("%Y-%m-%d %H:%M:%S")}). Active reservation holds are guaranteed until this time.')
+                    )
+
                 new_unit = cleaned_data.get('unit')
                 new_type = cleaned_data.get('listing_type')
                 if new_unit and new_unit != self.instance.unit:

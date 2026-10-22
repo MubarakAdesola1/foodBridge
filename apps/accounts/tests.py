@@ -132,3 +132,69 @@ class AccountsTests(TestCase):
         self.assertEqual(self.user.profile.organization_name, "")
         self.assertEqual(self.user.profile.bio, "")
 
+    def test_ndpa_deactivate_blocked_with_active_holds_or_listings(self):
+        """Account deactivation is blocked when user has active listings or pending reservations."""
+        from django.core.exceptions import ValidationError
+        from apps.listings.models import FoodListing, FoodCategory
+        from apps.reservations.models import Reservation
+        from django.utils import timezone
+        from datetime import timedelta
+        from decimal import Decimal
+
+        category = FoodCategory.objects.create(name='Snacks', slug='snacks-deact')
+        now = timezone.now()
+
+        # 1. User has an active listing -> deactivation must be blocked
+        active_listing = FoodListing.objects.create(
+            owner=self.user,
+            category=category,
+            title='Active Batch',
+            description='Test batch',
+            listing_type=FoodListing.ListingType.DONATION,
+            total_quantity=Decimal('5.00'),
+            available_quantity=Decimal('5.00'),
+            collection_address='Fate',
+            neighborhood=IlorinNeighborhood.FATE,
+            collection_start=now,
+            collection_end=now + timedelta(hours=3),
+            status=FoodListing.Status.ACTIVE
+        )
+
+        with self.assertRaises(ValidationError) as ctx:
+            self.user.deactivate_and_anonymize()
+        self.assertIn("active food listings", str(ctx.exception))
+
+        # Withdraw the listing
+        active_listing.status = FoodListing.Status.WITHDRAWN
+        active_listing.save()
+
+        # 2. User has an active pending reservation as recipient -> blocked
+        buyer = CustomUser.objects.create_user(
+            email='recipient_buyer@foodbridge.ng',
+            password='Password123!',
+            first_name='Buyer',
+            phone='08099887766',
+            role=CustomUser.Role.RECIPIENT_BUYER
+        )
+        res = Reservation.objects.create(
+            listing=active_listing,
+            recipient=buyer,
+            quantity_reserved=Decimal('1.00'),
+            expires_at=now + timedelta(hours=2),
+            status=Reservation.Status.PENDING
+        )
+
+        with self.assertRaises(ValidationError) as ctx:
+            buyer.deactivate_and_anonymize()
+        self.assertIn("active pending reservations", str(ctx.exception))
+
+        # Cancel the reservation
+        res.status = Reservation.Status.CANCELLED_BY_RECIPIENT
+        res.save()
+
+        # Now buyer deactivation succeeds
+        buyer.deactivate_and_anonymize()
+        buyer.refresh_from_db()
+        self.assertFalse(buyer.is_active)
+        self.assertEqual(buyer.first_name, "Former")
+

@@ -1,0 +1,84 @@
+# Render Blueprint for FoodBridge Ilorin
+# Docs: https://render.com/docs/blueprint-spec
+version: "1"
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. FoodBridge Web Application (Gunicorn + Django + WhiteNoise)
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: foodbridge-ilorin
+    runtime: python
+    region: frankfurt  # Nearest Render region with optimal latency to Nigeria
+    plan: starter
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn foodbridge.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DJANGO_SETTINGS_MODULE
+        value: foodbridge.settings.production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: foodbridge-db
+          property: connectionString
+      - key: DATABASE_SSL_REQUIRE
+        value: "true"
+      - key: SECURE_SSL_REDIRECT
+        value: "true"
+
+      # Optional Media Storage (Cloudflare R2 or AWS S3)
+      # Uncomment and configure in Render dashboard when enabling cloud media:
+      # - key: USE_S3
+      #   value: "true"
+      # - key: AWS_STORAGE_BUCKET_NAME
+      #   sync: false
+      # - key: AWS_ACCESS_KEY_ID
+      #   sync: false
+      # - key: AWS_SECRET_ACCESS_KEY
+      #   sync: false
+      # - key: AWS_S3_ENDPOINT_URL
+      #   sync: false
+      # - key: AWS_S3_CUSTOM_DOMAIN
+      #   sync: false
+
+  # ---------------------------------------------------------------------------
+  # 2. Expiration Sweeper Cron Job (Sweeps holds & expires past-deadline items)
+  # ---------------------------------------------------------------------------
+  - type: cron
+    name: foodbridge-expiration-sweeper
+    runtime: python
+    region: frankfurt
+    plan: starter
+    schedule: "*/10 * * * *"  # Runs every 10 minutes
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python manage.py expire_stale_listings"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DJANGO_SETTINGS_MODULE
+        value: foodbridge.settings.production
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: foodbridge-ilorin
+          envVarKey: SECRET_KEY
+      - key: DATABASE_URL
+        fromDatabase:
+          name: foodbridge-db
+          property: connectionString
+      - key: DATABASE_SSL_REQUIRE
+        value: "true"
+
+# ---------------------------------------------------------------------------
+# 3. Managed PostgreSQL Database
+# ---------------------------------------------------------------------------
+databases:
+  - name: foodbridge-db
+    databaseName: foodbridge
+    user: foodbridge_user
+    region: frankfurt
+    plan: starter
+    ipAllowList: []  # Internal access only by default

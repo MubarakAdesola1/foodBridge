@@ -268,6 +268,112 @@ class ListingsTests(TestCase):
         self.assertEqual(updated_listing.total_quantity, Decimal('20.00'))
         self.assertEqual(updated_listing.available_quantity, Decimal('15.00'))  # 20 - 5 = 15
 
+    def test_listing_edit_cannot_shorten_deadline_below_active_holds(self):
+        """Owner cannot shorten collection_end earlier than an active reservation hold expiration."""
+        from .forms import FoodListingForm
+        hold_expiry = timezone.now() + timedelta(hours=2)
+        Reservation.objects.create(
+            listing=self.listing,
+            recipient=self.buyer,
+            quantity_reserved=Decimal('2.00'),
+            expires_at=hold_expiry,
+            status=Reservation.Status.PENDING
+        )
+        self.listing.available_quantity = Decimal('13.00')
+        self.listing.save()
+
+        # Attempt to shorten collection_end to 1 hour from now (which is earlier than hold_expiry at 2h)
+        shortened_end = timezone.now() + timedelta(hours=1)
+        form_data = {
+            'title': self.listing.title,
+            'category': self.category.id,
+            'listing_type': self.listing.listing_type,
+            'original_price': self.listing.original_price,
+            'discounted_price': self.listing.discounted_price,
+            'total_quantity': self.listing.total_quantity,
+            'unit': self.listing.unit,
+            'condition_rating': self.listing.condition_rating,
+            'collection_address': self.listing.collection_address,
+            'neighborhood': self.listing.neighborhood,
+            'collection_start': self.listing.collection_start,
+            'collection_end': shortened_end,
+            'description': self.listing.description,
+        }
+        form = FoodListingForm(data=form_data, instance=self.listing)
+        self.assertFalse(form.is_valid())
+        self.assertIn('collection_end', form.errors)
+        self.assertIn('Cannot shorten collection deadline earlier than active reservation hold', form.errors['collection_end'][0])
+
+        # Also test model full_clean() defense-in-depth
+        self.listing.collection_end = shortened_end
+        with self.assertRaises(ValidationError) as ctx:
+            self.listing.full_clean()
+        self.assertIn('collection_end', ctx.exception.message_dict)
+
+    def test_listing_edit_can_extend_deadline_with_active_holds(self):
+        """Owner CAN extend collection_end even when active reservations exist."""
+        from .forms import FoodListingForm
+        hold_expiry = timezone.now() + timedelta(hours=2)
+        Reservation.objects.create(
+            listing=self.listing,
+            recipient=self.buyer,
+            quantity_reserved=Decimal('2.00'),
+            expires_at=hold_expiry,
+            status=Reservation.Status.PENDING
+        )
+        self.listing.available_quantity = Decimal('13.00')
+        self.listing.save()
+
+        # Extend deadline to 6 hours from now
+        extended_end = timezone.now() + timedelta(hours=6)
+        form_data = {
+            'title': self.listing.title,
+            'category': self.category.id,
+            'listing_type': self.listing.listing_type,
+            'original_price': self.listing.original_price,
+            'discounted_price': self.listing.discounted_price,
+            'total_quantity': self.listing.total_quantity,
+            'unit': self.listing.unit,
+            'condition_rating': self.listing.condition_rating,
+            'collection_address': self.listing.collection_address,
+            'neighborhood': self.listing.neighborhood,
+            'collection_start': self.listing.collection_start,
+            'collection_end': extended_end,
+            'description': self.listing.description,
+        }
+        form = FoodListingForm(data=form_data, instance=self.listing)
+        self.assertTrue(form.is_valid(), form.errors)
+        updated = form.save()
+        self.assertEqual(updated.collection_end, extended_end)
+
+    def test_listing_edit_can_change_deadline_when_no_active_holds(self):
+        """Owner can safely shorten deadline when no pending reservations exist."""
+        from .forms import FoodListingForm
+        # Ensure no active holds
+        self.assertEqual(Reservation.objects.filter(listing=self.listing, status=Reservation.Status.PENDING).count(), 0)
+
+        # Shorten deadline to 1.5 hours from now (still in future and after start)
+        new_end = timezone.now() + timedelta(minutes=90)
+        form_data = {
+            'title': self.listing.title,
+            'category': self.category.id,
+            'listing_type': self.listing.listing_type,
+            'original_price': self.listing.original_price,
+            'discounted_price': self.listing.discounted_price,
+            'total_quantity': self.listing.total_quantity,
+            'unit': self.listing.unit,
+            'condition_rating': self.listing.condition_rating,
+            'collection_address': self.listing.collection_address,
+            'neighborhood': self.listing.neighborhood,
+            'collection_start': self.listing.collection_start,
+            'collection_end': new_end,
+            'description': self.listing.description,
+        }
+        form = FoodListingForm(data=form_data, instance=self.listing)
+        self.assertTrue(form.is_valid(), form.errors)
+        updated = form.save()
+        self.assertEqual(updated.collection_end, new_end)
+
 
 class ExpirationSweeperTests(TestCase):
     def setUp(self):
