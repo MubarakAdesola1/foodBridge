@@ -7,3 +7,4 @@ if env_setting == 'production':
     from .production import *
 else:
     from .local import *
+

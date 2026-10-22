@@ -41,3 +41,4 @@ class ImpactSnapshot(models.Model):
 
     def __str__(self):
         return f"Impact Snapshot {self.snapshot_date}: {self.total_kg_collected} rescued (₦{self.total_naira_saved:,.2f} saved)"
+

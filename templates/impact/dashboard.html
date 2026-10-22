@@ -18,24 +18,24 @@
         <div class="col-sm-6 col-lg-3">
             <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
                 <i class="bi bi-box-seam text-secondary display-5 mb-2"></i>
-                <div class="h2 fw-bold text-dark mb-1">{{ total_listed|floatformat:1|intcomma }}</div>
-                <div class="fw-semibold text-secondary small">Total Food Listed (Kg/Portions)</div>
-                <div class="text-muted small mt-1">Surplus surfaced by community</div>
+                <div class="h2 fw-bold text-dark mb-1">{{ total_listed|floatformat:0|intcomma }}</div>
+                <div class="fw-semibold text-secondary small">Total Surplus Listed (Items/Units)</div>
+                <div class="text-muted small mt-1">Surfaced by community</div>
             </div>
         </div>
         <div class="col-sm-6 col-lg-3">
             <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
                 <i class="bi bi-ticket-detailed text-warning display-5 mb-2"></i>
-                <div class="h2 fw-bold text-warning mb-1">{{ total_reserved|floatformat:1|intcomma }}</div>
-                <div class="fw-semibold text-secondary small">Total Food Reserved (Kg/Portions)</div>
+                <div class="h2 fw-bold text-warning mb-1">{{ total_reserved|floatformat:0|intcomma }}</div>
+                <div class="fw-semibold text-secondary small">Total Food Reserved (Items/Units)</div>
                 <div class="text-muted small mt-1">Pending and claimed surplus</div>
             </div>
         </div>
         <div class="col-sm-6 col-lg-3">
             <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100 border-success border-2">
                 <i class="bi bi-check-circle-fill text-success display-5 mb-2"></i>
-                <div class="h2 fw-bold text-success mb-1">{{ total_collected|floatformat:1|intcomma }}</div>
-                <div class="fw-semibold text-success small">Verified Rescued (Kg/Portions)</div>
+                <div class="h2 fw-bold text-success mb-1">{{ total_collected|floatformat:0|intcomma }}</div>
+                <div class="fw-semibold text-success small">Verified Rescued (Items/Units)</div>
                 <div class="text-muted small mt-1">Physical handshakes completed</div>
             </div>
         </div>
@@ -43,8 +43,8 @@
             <div class="card border-0 shadow-sm p-4 bg-white rounded-4 text-center h-100">
                 <i class="bi bi-cash-coin text-primary display-5 mb-2"></i>
                 <div class="h2 fw-bold text-primary mb-1">₦{{ total_naira_saved|intcomma }}</div>
-                <div class="fw-semibold text-secondary small">Direct Financial Savings (₦)</div>
-                <div class="text-muted small mt-1">Discounted savings to recipients</div>
+                <div class="fw-semibold text-secondary small">Discount Savings (₦)</div>
+                <div class="text-muted small mt-1">Direct savings to recipients</div>
             </div>
         </div>
     </div>
@@ -55,7 +55,7 @@
             <div class="col-md-8 mb-3 mb-md-0">
                 <h4 class="fw-bold mb-1"><i class="bi bi-heart-pulse-fill text-warning me-2"></i> Nutrition & Food Security Equivalent</h4>
                 <p class="mb-0 text-white-50">
-                    By rescuing <strong>{{ total_collected|floatformat:1 }} kg / portions</strong> from potential spoilage, the FoodBridge Ilorin community has provided the nutritional equivalent of approximately <strong>{{ total_meals|intcomma }} meals</strong> across {{ total_handshakes }} verified transactions.
+                    By rescuing <strong>{{ total_collected|floatformat:0 }} portions / items</strong> from potential spoilage, the FoodBridge Ilorin community has provided the nutritional equivalent of approximately <strong>{{ total_meals|intcomma }} meals</strong> across {{ total_handshakes }} verified transactions (including {{ donations_collected|floatformat:0 }} free donation items).
                 </p>
             </div>
             <div class="col-md-4 text-md-end">
@@ -63,6 +63,23 @@
                     Contribute Surplus Food
                 </a>
             </div>
+        </div>
+    </div>
+
+    <!-- Breakdown by Unit Section -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-5">
+        <h5 class="fw-bold mb-3"><i class="bi bi-rulers text-primary me-2"></i> Verified Redistribution by Measurement Unit</h5>
+        <div class="row g-3">
+            {% for u in unit_stats %}
+                <div class="col-6 col-md-3">
+                    <div class="p-3 bg-light rounded-3 text-center border">
+                        <div class="h4 fw-bold text-dark mb-0">{{ u.total_qty|floatformat:1 }}</div>
+                        <div class="small text-muted">{{ u.unit_name }}</div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12 text-muted text-center py-2">No completed collections recorded yet.</div>
+            {% endfor %}
         </div>
     </div>
 
@@ -124,3 +141,4 @@
     </div>
 </div>
 {% endblock %}
+

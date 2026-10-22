@@ -39,8 +39,8 @@
                     </div>
                     <div class="row g-3 text-center">
                         <div class="col-4">
-                            <div class="h3 fw-bold text-success mb-0">{{ impact_kg_rescued|floatformat:1|intcomma }}</div>
-                            <div class="small text-muted fw-semibold">Kg Rescued</div>
+                            <div class="h3 fw-bold text-success mb-0">{{ impact_rescued_items|floatformat:0|intcomma }}</div>
+                            <div class="small text-muted fw-semibold">Items Rescued</div>
                         </div>
                         <div class="col-4 border-start border-end">
                             <div class="h3 fw-bold text-dark mb-0">₦{{ impact_naira_saved|intcomma }}</div>
@@ -246,3 +246,4 @@
     </div>
 </section>
 {% endblock %}
+

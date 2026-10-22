@@ -79,3 +79,4 @@ def my_reservations(request):
         'active_reservations': active,
         'past_reservations': past,
     })
+

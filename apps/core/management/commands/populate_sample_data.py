@@ -232,3 +232,4 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f'  + Active pending reservation created for Hope Orphanage (PIN: {res_pending.verification_code}).'))
 
         self.stdout.write(self.style.SUCCESS('FoodBridge Ilorin demo data successfully populated!'))
+

@@ -1,4 +1,4 @@
-import random
+import secrets
 from django.db import models
 from django.db.models import Q, CheckConstraint
 from django.conf import settings
@@ -11,8 +11,8 @@ VERIFICATION_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 
 
 def generate_verification_code():
-    """Generates an unambiguous 6-character verification code prefixed with FB-"""
-    code = ''.join(random.choices(VERIFICATION_CHARS, k=6))
+    """Generates an unambiguous 6-character verification code prefixed with FB- using CSPRNG."""
+    code = ''.join(secrets.choice(VERIFICATION_CHARS) for _ in range(6))
     return f"FB-{code}"
 
 
@@ -66,6 +66,15 @@ class Reservation(models.Model):
         help_text=_('Deadline to collect; defaults to 2 hours or listing collection end, whichever is shorter.')
     )
     collected_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Collected At'))
+    failed_verification_attempts = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_('Failed Verification Attempts')
+    )
+    locked_until = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_('Verification Locked Until')
+    )
     cancelled_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Cancelled At'))
     cancellation_reason = models.TextField(blank=True, verbose_name=_('Reason for Cancellation'))
 
@@ -104,3 +113,4 @@ class Reservation(models.Model):
         if self.status == self.Status.EXPIRED:
             return True
         return self.status == self.Status.PENDING and timezone.now() >= self.expires_at
+

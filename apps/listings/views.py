@@ -127,3 +127,4 @@ def my_listings(request):
     """Dashboard view of all listings created by the logged-in user."""
     listings = FoodListing.objects.filter(owner=request.user).select_related('category').prefetch_related('images')
     return render(request, 'listings/my_listings.html', {'listings': listings})
+

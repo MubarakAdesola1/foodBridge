@@ -9,3 +9,4 @@ def global_context(request):
         'ILORIN_NEIGHBORHOODS': IlorinNeighborhood.choices,
         'SUPPORT_EMAIL': 'support@foodbridge.ng',
     }
+

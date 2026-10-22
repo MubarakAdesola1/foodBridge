@@ -1,6 +1,7 @@
+from decimal import Decimal
 from django.shortcuts import render
 from django.utils import timezone
-from django.db.models import Sum, Q, Count
+from django.db.models import Sum, Q, Count, F, ExpressionWrapper, DecimalField
 from apps.listings.models import FoodListing, FoodCategory
 from apps.reservations.models import Reservation
 from apps.accounts.models import IlorinNeighborhood
@@ -56,17 +57,21 @@ def home(request):
         active_count=Count('listings', filter=Q(listings__status=FoodListing.Status.ACTIVE, listings__collection_end__gt=now, listings__available_quantity__gt=0))
     )
 
-    # Impact metrics computation (Strict separation: Listed vs Reserved vs Confirmed Rescued)
-    # Total Rescued = only COMPLETED reservations
+    # Impact metrics computation: $O(1)$ database aggregations
+    # Strict separation: Listed vs Reserved vs Confirmed Rescued
     completed_res = Reservation.objects.filter(status=Reservation.Status.COMPLETED)
-    total_kg_rescued = completed_res.aggregate(total=Sum('quantity_reserved'))['total'] or 0
-    total_naira_saved = 0
-    for r in completed_res.select_related('listing'):
-        if r.listing.original_price > r.listing.discounted_price:
-            savings_per_unit = r.listing.original_price - r.listing.discounted_price
-            total_naira_saved += (savings_per_unit * r.quantity_reserved)
+    total_rescued_items = completed_res.aggregate(total=Sum('quantity_reserved'))['total'] or 0
 
-    total_meals_equivalent = int(float(total_kg_rescued) * 2.5) if total_kg_rescued else 0
+    savings_expr = ExpressionWrapper(
+        (F('listing__original_price') - F('listing__discounted_price')) * F('quantity_reserved'),
+        output_field=DecimalField(max_digits=12, decimal_places=2)
+    )
+    total_naira_saved = completed_res.filter(
+        listing__listing_type=FoodListing.ListingType.DISCOUNTED_SALE,
+        listing__original_price__gt=F('listing__discounted_price')
+    ).aggregate(total_saved=Sum(savings_expr))['total_saved'] or Decimal('0.00')
+
+    total_meals_equivalent = int(float(total_rescued_items) * 2.5) if total_rescued_items else 0
 
     context = {
         'listings': listings,
@@ -78,7 +83,7 @@ def home(request):
         'selected_type': selected_type,
         'sort_by': sort_by,
         # Impact stats
-        'impact_kg_rescued': total_kg_rescued,
+        'impact_rescued_items': total_rescued_items,
         'impact_naira_saved': total_naira_saved,
         'impact_meals_equivalent': total_meals_equivalent,
         'active_listings_count': listings.count(),
@@ -94,3 +99,4 @@ def about(request):
 def terms_and_safety(request):
     """Food safety guidelines, legal disclaimers, and community code of conduct."""
     return render(request, 'core/terms_safety.html')
+

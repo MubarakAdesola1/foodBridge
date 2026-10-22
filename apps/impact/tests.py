@@ -41,6 +41,7 @@ class ImpactTests(TestCase):
             discounted_price=Decimal('400.00'),
             total_quantity=Decimal('10.00'),
             available_quantity=Decimal('4.00'),
+            unit=FoodListing.MeasurementUnit.LOAVES,
             collection_address='Fate',
             neighborhood=IlorinNeighborhood.FATE,
             collection_start=now,
@@ -70,21 +71,60 @@ class ImpactTests(TestCase):
         )
 
     def test_impact_dashboard_calculations(self):
+        # Add donation listing to test unit breakdown and donation separation
+        listing_donation = FoodListing.objects.create(
+            owner=self.donor,
+            category=self.category,
+            title='5 Kg Fresh Tomatoes',
+            description='Surplus harvest',
+            listing_type=FoodListing.ListingType.DONATION,
+            original_price=Decimal('0.00'),
+            discounted_price=Decimal('0.00'),
+            total_quantity=Decimal('5.00'),
+            available_quantity=Decimal('2.00'),
+            unit=FoodListing.MeasurementUnit.KG,
+            collection_address='Fate',
+            neighborhood=IlorinNeighborhood.FATE,
+            collection_start=timezone.now(),
+            collection_end=timezone.now() + timedelta(hours=3),
+            status=FoodListing.Status.ACTIVE
+        )
+        # Completed donation: 3 kg collected
+        Reservation.objects.create(
+            listing=listing_donation,
+            recipient=self.buyer,
+            quantity_reserved=Decimal('3.00'),
+            total_price=Decimal('0.00'),
+            expires_at=timezone.now() + timedelta(hours=2),
+            collected_at=timezone.now(),
+            status=Reservation.Status.COMPLETED
+        )
+
         url = reverse('impact:dashboard')
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
-        # Listed must equal 10.00
-        self.assertEqual(response.context['total_listed'], Decimal('10.00'))
+        # Listed = 10.00 + 5.00 = 15.00
+        self.assertEqual(response.context['total_listed'], Decimal('15.00'))
 
-        # Reserved (pending + completed) = 4 + 2 = 6.00
-        self.assertEqual(response.context['total_reserved'], Decimal('6.00'))
+        # Reserved (pending + completed) = 4 + 2 + 3 = 9.00
+        self.assertEqual(response.context['total_reserved'], Decimal('9.00'))
 
-        # Confirmed Rescued (completed only) = 4.00
-        self.assertEqual(response.context['total_collected'], Decimal('4.00'))
+        # Confirmed Rescued (completed only) = 4 (loaves) + 3 (kg) = 7.00
+        self.assertEqual(response.context['total_collected'], Decimal('7.00'))
 
-        # Naira saved = (1000 - 400) * 4 = ₦2,400.00
+        # Donations collected = 3.00, Discounted collected = 4.00
+        self.assertEqual(response.context['donations_collected'], Decimal('3.00'))
+        self.assertEqual(response.context['discounted_collected'], Decimal('4.00'))
+
+        # Naira saved = (1000 - 400) * 4 = ₦2,400.00 (donations do not distort savings)
         self.assertEqual(response.context['total_naira_saved'], Decimal('2400.00'))
 
-        # Meals equivalent = 4 * 2.5 = 10 meals
-        self.assertEqual(response.context['total_meals'], 10)
+        # Unit breakdown contains both units
+        unit_names = [u['unit_name'] for u in response.context['unit_stats']]
+        self.assertIn('Loaves', unit_names)
+        self.assertIn('Kilograms (Kg)', unit_names)
+
+        # Meals equivalent = 7 * 2.5 = 17 meals
+        self.assertEqual(response.context['total_meals'], 17)
+

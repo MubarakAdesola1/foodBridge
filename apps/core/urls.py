@@ -8,3 +8,4 @@ urlpatterns = [
     path('about/', views.about, name='about'),
     path('safety-terms/', views.terms_and_safety, name='terms_safety'),
 ]
+

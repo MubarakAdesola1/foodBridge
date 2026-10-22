@@ -96,6 +96,29 @@ class CustomUser(AbstractUser):
     def is_ngo(self):
         return self.role == self.Role.CHARITY_NGO
 
+    @property
+    def is_verified_ngo(self):
+        return self.role == self.Role.CHARITY_NGO and self.is_verified
+
+    def deactivate_and_anonymize(self):
+        """
+        Complies with Nigeria Data Protection Act (NDPA 2023) Right to Erasure.
+        Anonymizes personal identifying data (PII) and deactivates login while preserving
+        referential database integrity for historic transactions and impact metrics.
+        """
+        self.is_active = False
+        self.set_unusable_password()
+        self.first_name = "Former"
+        self.last_name = "User"
+        self.phone = f"0800000{self.id:04d}"
+        self.email = f"anonymized_{self.id}@privacy.foodbridge.ng"
+        if hasattr(self, 'profile'):
+            self.profile.organization_name = ""
+            self.profile.bio = ""
+            self.profile.address_landmark = ""
+            self.profile.save()
+        self.save(update_fields=['is_active', 'password', 'first_name', 'last_name', 'phone', 'email'])
+
 
 class UserProfile(models.Model):
     class BusinessType(models.TextChoices):
@@ -135,3 +158,4 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return self.organization_name or str(self.user)
+

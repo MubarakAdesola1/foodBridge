@@ -118,6 +118,56 @@ class ReservationsServiceTests(TestCase):
             create_reservation_service(self.recipient, self.listing.id, Decimal('1.00'))
         self.assertIn('reached your active reservation limit', str(ctx.exception))
 
+    def test_unverified_ngo_capped_at_three_reservations(self):
+        """Unverified NGO account must be treated like an ordinary buyer (capped at 3)."""
+        now = timezone.now()
+        for i in range(3):
+            l = FoodListing.objects.create(
+                owner=self.donor,
+                category=self.category,
+                title=f'NGO Meal {i}',
+                description='Test',
+                listing_type=FoodListing.ListingType.DONATION,
+                total_quantity=Decimal('5.00'),
+                available_quantity=Decimal('5.00'),
+                collection_address='GRA',
+                neighborhood=IlorinNeighborhood.GRA,
+                collection_start=now,
+                collection_end=now + timedelta(hours=2)
+            )
+            create_reservation_service(self.ngo, l.id, Decimal('1.00'))
+
+        # 4th reservation must fail because self.ngo is unverified
+        self.assertFalse(self.ngo.is_verified)
+        with self.assertRaises(ValidationError) as ctx:
+            create_reservation_service(self.ngo, self.listing.id, Decimal('1.00'))
+        self.assertIn('reached your active reservation limit (3 pending pickups)', str(ctx.exception))
+
+    def test_verified_ngo_allowed_up_to_ten_reservations(self):
+        """Verified NGO is granted up to 10 active reservations."""
+        self.ngo.is_verified = True
+        self.ngo.save()
+        self.assertTrue(self.ngo.is_verified_ngo)
+
+        now = timezone.now()
+        # Create 4 reservations (exceeding regular limit of 3)
+        for i in range(4):
+            l = FoodListing.objects.create(
+                owner=self.donor,
+                category=self.category,
+                title=f'Verified NGO Meal {i}',
+                description='Test',
+                listing_type=FoodListing.ListingType.DONATION,
+                total_quantity=Decimal('5.00'),
+                available_quantity=Decimal('5.00'),
+                collection_address='GRA',
+                neighborhood=IlorinNeighborhood.GRA,
+                collection_start=now,
+                collection_end=now + timedelta(hours=2)
+            )
+            res = create_reservation_service(self.ngo, l.id, Decimal('1.00'))
+            self.assertEqual(res.status, Reservation.Status.PENDING)
+
     def test_handshake_confirmation_success(self):
         res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
         code = res.verification_code
@@ -126,12 +176,88 @@ class ReservationsServiceTests(TestCase):
         confirmed = confirm_collection_service(self.donor, res.id, code)
         self.assertEqual(confirmed.status, Reservation.Status.COMPLETED)
         self.assertIsNotNone(confirmed.collected_at)
+        self.assertEqual(confirmed.failed_verification_attempts, 0)
+        self.assertIsNone(confirmed.locked_until)
 
-    def test_handshake_confirmation_wrong_pin(self):
+    def test_handshake_confirmation_unauthorized_user_forbidden(self):
+        """Only the listing owner (or staff) can verify and confirm collection."""
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        with self.assertRaises(PermissionDenied):
+            confirm_collection_service(self.recipient, res.id, res.verification_code)
+
+    def test_handshake_confirmation_wrong_pin_increments_attempts(self):
         res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
         with self.assertRaises(ValidationError) as ctx:
             confirm_collection_service(self.donor, res.id, 'FB-WRONG')
-        self.assertIn('Verification PIN does not match', str(ctx.exception))
+        self.assertIn('4 attempt(s) remaining before lockout', str(ctx.exception))
+        res.refresh_from_db()
+        self.assertEqual(res.failed_verification_attempts, 1)
+
+    def test_handshake_confirmation_lockout_after_five_attempts(self):
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        for _ in range(4):
+            with self.assertRaises(ValidationError):
+                confirm_collection_service(self.donor, res.id, 'FB-WRONG')
+
+        res.refresh_from_db()
+        self.assertEqual(res.failed_verification_attempts, 4)
+        self.assertIsNone(res.locked_until)
+
+        # 5th failed attempt triggers lockout
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, 'FB-WRONG')
+        self.assertIn('Maximum failed attempts reached; verification is locked', str(ctx.exception))
+
+        res.refresh_from_db()
+        self.assertEqual(res.failed_verification_attempts, 5)
+        self.assertIsNotNone(res.locked_until)
+        self.assertTrue(res.locked_until > timezone.now())
+
+        # Further attempts while locked are blocked immediately
+        with self.assertRaises(ValidationError) as ctx_locked:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('Verification is locked', str(ctx_locked.exception))
+
+    def test_handshake_confirmation_expired_reservation_rejected(self):
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        # Simulate expiry
+        res.expires_at = timezone.now() - timedelta(minutes=1)
+        res.save(update_fields=['expires_at'])
+
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('expired and can no longer be confirmed', str(ctx.exception))
+
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.EXPIRED)
+        self.listing.refresh_from_db()
+        # Inventory restored
+        self.assertEqual(self.listing.available_quantity, Decimal('10.00'))
+
+    def test_handshake_confirmation_already_terminal_rejected(self):
+        res = create_reservation_service(self.recipient, self.listing.id, Decimal('2.00'))
+        confirm_collection_service(self.donor, res.id, res.verification_code)
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.COMPLETED)
+
+        # Attempt to confirm already completed reservation
+        with self.assertRaises(ValidationError) as ctx:
+            confirm_collection_service(self.donor, res.id, res.verification_code)
+        self.assertIn('already completed', str(ctx.exception))
+
+    def test_verification_code_csprng_entropy_and_format(self):
+        from .models import generate_verification_code, VERIFICATION_CHARS
+        codes = set()
+        for _ in range(50):
+            code = generate_verification_code()
+            self.assertTrue(code.startswith('FB-'))
+            self.assertEqual(len(code), 9)  # 'FB-' + 6 chars
+            raw_pin = code[3:]
+            for char in raw_pin:
+                self.assertIn(char, VERIFICATION_CHARS)
+            codes.add(code)
+        # Check high uniqueness / no collisions in 50 samples
+        self.assertEqual(len(codes), 50)
 
     def test_cancellation_restocks_inventory(self):
         # Reserve all 10 units -> listing becomes FULLY_RESERVED
@@ -206,17 +332,33 @@ class ConcurrencyReservationTest(TransactionTestCase):
 
     def test_concurrent_reservations_prevent_overbooking(self):
         """Simulate two concurrent threads attempting to claim the final unit."""
+        import time
         results = []
         errors = []
 
         def attempt_reserve(user):
-            from django.db import close_old_connections
-            close_old_connections()
-            try:
-                res = create_reservation_service(user, self.listing.id, Decimal('1.00'))
-                results.append(res)
-            except Exception as e:
-                errors.append(e)
+            from django.db import close_old_connections, OperationalError
+            max_retries = 10
+            for attempt in range(max_retries):
+                close_old_connections()
+                try:
+                    res = create_reservation_service(user, self.listing.id, Decimal('1.00'))
+                    results.append(res)
+                    break
+                except ValidationError as e:
+                    errors.append(e)
+                    break
+                except OperationalError as e:
+                    if 'locked' in str(e).lower() and attempt < max_retries - 1:
+                        time.sleep(0.05 * (attempt + 1))
+                        continue
+                    errors.append(e)
+                    break
+                except Exception as e:
+                    errors.append(e)
+                    break
+                finally:
+                    close_old_connections()
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
             f1 = executor.submit(attempt_reserve, self.buyer1)
@@ -232,3 +374,5 @@ class ConcurrencyReservationTest(TransactionTestCase):
         # Available quantity must be 0, never negative
         self.assertEqual(self.listing.available_quantity, Decimal('0.00'))
         self.assertEqual(self.listing.status, FoodListing.Status.FULLY_RESERVED)
+        self.assertEqual(len(results), 1, "Exactly one thread must successfully reserve the unit.")
+        self.assertEqual(len(errors), 1, "The competing thread must receive an inventory error.")

@@ -6,3 +6,4 @@ app_name = 'impact'
 urlpatterns = [
     path('', views.impact_dashboard, name='dashboard'),
 ]
+

@@ -66,3 +66,4 @@ class Command(BaseCommand):
                 self.stdout.write(f"  = Category already exists: {category.name}")
 
         self.stdout.write(self.style.SUCCESS(f'Successfully initialized {created_count} food categories.'))
+

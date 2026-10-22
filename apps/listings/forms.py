@@ -53,6 +53,24 @@ class FoodListingForm(forms.ModelForm):
         if image:
             if image.size > 5 * 1024 * 1024:
                 raise ValidationError(_('Image file size cannot exceed 5MB.'))
+            try:
+                from PIL import Image
+                Image.MAX_IMAGE_PIXELS = 25_000_000
+                with Image.open(image) as img:
+                    if img.format not in ('JPEG', 'PNG', 'WEBP'):
+                        raise ValidationError(_('Unsupported image format. Only JPG, PNG, and WebP are allowed.'))
+                    if img.width > 5000 or img.height > 5000:
+                        raise ValidationError(_('Image dimensions exceed maximum safe limit of 5000x5000 pixels.'))
+                    img.verify()
+                # Image.verify closes or empties the buffer seek position, so reset it
+                if hasattr(image, 'seek'):
+                    image.seek(0)
+            except Image.DecompressionBombError:
+                raise ValidationError(_('Image exceeds safe pixel density limits (potential decompression bomb).'))
+            except ValidationError:
+                raise
+            except Exception:
+                raise ValidationError(_('Uploaded file is not a valid or readable image.'))
         return image
 
     def clean(self):
@@ -81,4 +99,67 @@ class FoodListingForm(forms.ModelForm):
             if collection_end <= now:
                 self.add_error('collection_end', _('Collection deadline must be in the future.'))
 
+        if self.instance and self.instance.pk:
+            from apps.reservations.models import Reservation
+            from django.db.models import Sum
+            from decimal import Decimal
+
+            claimed_quantity = Reservation.objects.filter(
+                listing=self.instance,
+                status__in=[Reservation.Status.PENDING, Reservation.Status.COMPLETED]
+            ).aggregate(total=Sum('quantity_reserved'))['total'] or Decimal('0.00')
+
+            new_total_quantity = cleaned_data.get('total_quantity')
+
+            if new_total_quantity is not None and new_total_quantity < claimed_quantity:
+                self.add_error(
+                    'total_quantity',
+                    _(f'Cannot reduce total quantity below {claimed_quantity} {self.instance.get_unit_display()} because units have already been reserved or collected.')
+                )
+
+            # Check if active holds exist
+            has_active_holds = Reservation.objects.filter(
+                listing=self.instance,
+                status=Reservation.Status.PENDING
+            ).exists()
+
+            if has_active_holds:
+                new_unit = cleaned_data.get('unit')
+                new_type = cleaned_data.get('listing_type')
+                if new_unit and new_unit != self.instance.unit:
+                    self.add_error(
+                        'unit',
+                        _('Cannot change measurement unit while active reservations are pending.')
+                    )
+                if new_type and new_type != self.instance.listing_type:
+                    self.add_error(
+                        'listing_type',
+                        _('Cannot change listing type while active reservations are pending.')
+                    )
+
         return cleaned_data
+
+    def save(self, commit=True):
+        listing = super().save(commit=False)
+        if self.instance and self.instance.pk:
+            from apps.reservations.models import Reservation
+            from django.db.models import Sum
+            from decimal import Decimal
+
+            claimed_quantity = Reservation.objects.filter(
+                listing=listing,
+                status__in=[Reservation.Status.PENDING, Reservation.Status.COMPLETED]
+            ).aggregate(total=Sum('quantity_reserved'))['total'] or Decimal('0.00')
+
+            listing.available_quantity = listing.total_quantity - claimed_quantity
+            now = timezone.now()
+            if listing.available_quantity == 0 and listing.status == FoodListing.Status.ACTIVE:
+                listing.status = FoodListing.Status.FULLY_RESERVED
+            elif listing.available_quantity > 0 and listing.status == FoodListing.Status.FULLY_RESERVED and listing.collection_end > now:
+                listing.status = FoodListing.Status.ACTIVE
+
+        if commit:
+            listing.save()
+            self.save_m2m()
+        return listing
+
