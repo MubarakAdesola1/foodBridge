@@ -100,3 +100,4 @@ DJANGO_ENV=production ./venv/bin/python manage.py check --deploy
 **MVP Complete & Verified:** 28 automated tests passing, 0 deployment warnings in production mode.
 
 
+# foodBridge
